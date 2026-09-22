@@ -1,0 +1,466 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "info-day-pitch-lab-v1";
+  const CONDITIONS = ["directive", "supportive", "question_led"];
+  const CONDITION_LABELS = {
+    directive: "具體建議組",
+    supportive: "鼓勵引導組",
+    question_led: "提問反思組",
+  };
+
+  const app = document.querySelector("#app");
+  const sessionChip = document.querySelector("#session-chip");
+  const shortCodeNode = document.querySelector("#short-code");
+  const toast = document.querySelector("#toast");
+  const dialog = document.querySelector("#data-dialog");
+  const preview = document.querySelector("#data-preview");
+
+  let state = loadState();
+  let toastTimer;
+
+  function blankState() {
+    return {
+      schemaVersion: 1,
+      participant: null,
+      submissions: [],
+      draft: { round: 1, problem: "", solution: "", startedAt: null },
+      screen: "welcome",
+      language: localStorage.getItem("pitch-language") || "zh-Hans",
+      round2Decision: null,
+    };
+  }
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && saved.schemaVersion === 1) {
+        saved.language = localStorage.getItem("pitch-language") || saved.language || "zh-Hans";
+        return saved;
+      }
+      return blankState();
+    } catch (_) {
+      return blankState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    updateSessionChip();
+  }
+
+  function uuid() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+      const r = (Math.random() * 16) | 0;
+      return (c === "x" ? r : (r & 3) | 8).toString(16);
+    });
+  }
+
+  function shortCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  }
+
+  function pickCondition() {
+    return CONDITIONS[Math.floor(Math.random() * CONDITIONS.length)];
+  }
+
+  function now() { return new Date().toISOString(); }
+  function textLength(text) {
+    const clean = text.trim().replace(/\s+/g, " ");
+    if ((localStorage.getItem("pitch-language") || state.language) === "en") {
+      return clean ? (clean.match(/[\p{Script=Han}]|[\p{L}\p{N}'-]+/gu) || []).length : 0;
+    }
+    return Array.from(clean).length;
+  }
+  function totalLength(problem, solution) { return textLength(problem) + textLength(solution); }
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function updateSessionChip() {
+    if (state.participant) {
+      shortCodeNode.textContent = state.participant.shortCode;
+      sessionChip.classList.remove("hidden");
+    } else {
+      sessionChip.classList.add("hidden");
+    }
+  }
+
+  function progress(step, label) {
+    return `
+      <div class="progress-wrap">
+        <div class="progress-meta"><span>${escapeHtml(label)}</span><span>${step} / 4</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${step * 25}%"></div></div>
+      </div>`;
+  }
+
+  function renderWelcome() {
+    app.innerHTML = `
+      <section class="screen">
+        <div class="hero">
+          <p class="eyebrow">Info Day · 5 minute experience</p>
+          <h1>把一個想法，<br>變得更<span class="accent-underline">有說服力</span>。</h1>
+          <p class="lead">寫下你的 Problem 和 Solution，獲得即時 AI 回饋，再用一次機會讓 pitch 升級。</p>
+        </div>
+        <div class="feature-strip" aria-label="體驗流程">
+          <div class="feature"><strong>01</strong><span>寫下想法</span></div>
+          <div class="feature"><strong>02</strong><span>獲得回饋</span></div>
+          <div class="feature"><strong>03</strong><span>再次挑戰</span></div>
+        </div>
+        <div class="card">
+          <label class="consent-row">
+            <input id="consent" type="checkbox" />
+            <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
+          </label>
+          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。</p>
+          <button id="welcome-next" class="button" type="button" disabled>開始體驗 <span aria-hidden="true">→</span></button>
+        </div>
+      </section>`;
+
+    const consent = document.querySelector("#consent");
+    const next = document.querySelector("#welcome-next");
+    consent.addEventListener("change", () => { next.disabled = !consent.checked; });
+    next.addEventListener("click", () => { state.screen = "profile"; saveState(); render(); });
+  }
+
+  function renderProfile() {
+    app.innerHTML = `
+      <section class="screen">
+        ${progress(1, "關於你")}
+        <div class="composer-head">
+          <p class="eyebrow">先認識一下</p>
+          <h2>今天你以什麼身份來？</h2>
+          <p class="lead">只需一題，不需要姓名或電郵。</p>
+        </div>
+        <div class="field">
+          <div class="field-label"><span>你的身份</span><span class="field-hint">必填</span></div>
+          <div class="choice-grid">
+            ${["中學生", "大學生", "家長", "其他訪客"].map((role, i) => `
+              <label class="choice"><input type="radio" name="role" value="${role}" ${i === 0 ? "" : ""}><span>${role}</span></label>`).join("")}
+          </div>
+        </div>
+        <div class="sticky-action"><button id="create-session" class="button" type="button" disabled>建立匿名體驗 <span aria-hidden="true">→</span></button></div>
+      </section>`;
+
+    const radios = [...document.querySelectorAll('input[name="role"]')];
+    const button = document.querySelector("#create-session");
+    radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = false; }));
+    button.addEventListener("click", () => {
+      const role = document.querySelector('input[name="role"]:checked').value;
+      state.participant = {
+        participantId: uuid(), shortCode: shortCode(), condition: pickCondition(), role,
+        consentedAt: now(), createdAt: now(), userAgent: navigator.userAgent,
+        interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
+      };
+      state.draft.startedAt = now();
+      state.screen = "compose";
+      saveState();
+      render();
+    });
+  }
+
+  function draftSummary() {
+    const first = state.submissions[0];
+    if (!first) return "";
+    return `<details class="feedback-summary">
+      <summary>查看第一輪 AI 回饋</summary>
+      <p><strong>${first.score} 分：</strong>${escapeHtml(first.feedback.focus)}</p>
+    </details>`;
+  }
+
+  function renderCompose() {
+    const round = state.draft.round;
+    const isSecond = round === 2;
+    app.innerHTML = `
+      <section class="screen">
+        ${progress(isSecond ? 3 : 2, isSecond ? "第二輪 · 最後一次" : "第一輪 · 初稿")}
+        <div class="composer-head">
+          <p class="eyebrow">Round ${round} of 2</p>
+          <h2>${isSecond ? "讓你的 pitch 更進一步。" : "你的 idea 是什麼？"}</h2>
+          <p class="lead">${isSecond ? "已為你保留初稿。根據回饋，修改最重要的地方。" : "用簡單直接的方式，說清楚你看見的問題和解法。"}</p>
+        </div>
+        ${isSecond ? draftSummary() : `<div class="prompt-card">試著想像：誰正在面對這個問題？為什麼現有方法還不夠好？</div>`}
+        <div class="form-pair">
+          <div class="field">
+            <label class="field-label" for="problem"><span>Problem</span><span class="field-hint">發生了什麼問題？</span></label>
+            <textarea id="problem" maxlength="220" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動……">${escapeHtml(state.draft.problem)}</textarea>
+            <div class="counter-row"><span>具體描述對象和情境</span><span id="problem-count">0</span></div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="solution"><span>Solution</span><span class="field-hint">你會如何解決？</span></label>
+            <textarea id="solution" maxlength="220" placeholder="例：建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.solution)}</textarea>
+            <div class="counter-row"><span>說明做法和帶來的改變</span><span id="solution-count">0</span></div>
+          </div>
+        </div>
+        <div class="counter-row"><span>建議總長度：80–120 字</span><span id="total-count" class="count">共 0 字</span></div>
+        <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>提交第 ${round} 輪 <span aria-hidden="true">↗</span></button></div>
+      </section>`;
+
+    const problem = document.querySelector("#problem");
+    const solution = document.querySelector("#solution");
+    const submit = document.querySelector("#submit-pitch");
+    const update = () => {
+      state.draft.problem = problem.value;
+      state.draft.solution = solution.value;
+      const pCount = textLength(problem.value);
+      const sCount = textLength(solution.value);
+      const total = pCount + sCount;
+      document.querySelector("#problem-count").textContent = `${pCount} 字`;
+      document.querySelector("#solution-count").textContent = `${sCount} 字`;
+      const totalNode = document.querySelector("#total-count");
+      totalNode.textContent = `共 ${total} 字`;
+      totalNode.className = `count ${total >= 80 && total <= 120 ? "good" : total > 160 ? "over" : ""}`;
+      submit.disabled = pCount < 1 || sCount < 1;
+      saveState();
+    };
+    problem.addEventListener("input", update);
+    solution.addEventListener("input", update);
+    submit.addEventListener("click", submitPitch);
+    update();
+  }
+
+  function makeResult(round, problem, solution) {
+    const total = totalLength(problem, solution);
+    const lengthFit = Math.max(0, 12 - Math.round(Math.abs(105 - total) / 12));
+    const base = round === 1 ? 61 : 72;
+    const hasReason = /因為|因为|because/i.test(problem);
+    const hasMethod = /透過|通过|through|using/i.test(solution);
+    const score = Math.min(94, base + lengthFit + (hasReason ? 2 : 0) + (hasMethod ? 2 : 0));
+    const clarity = Math.min(95, score + 3);
+    const relevance = Math.min(94, score - 2);
+    const feasibility = Math.min(92, score - 5);
+
+    const feedbackByCondition = {
+      directive: {
+        strength: "你已經把問題對象和解決方向連在一起，讀者能快速理解 idea 的核心。",
+        focus: round === 1 ? "下一版請加入一個具體使用情境，並用一句話說明你的方案比現有做法好在哪裡。" : "新版加入了更明確的情境，論點更集中。再補一個可量度成果，pitch 會更完整。",
+      },
+      supportive: {
+        strength: "這是一個有潛力的起點：你留意到真實需要，也提出了能讓人想像的方向。",
+        focus: round === 1 ? "你可以再向前一步：挑選最重要的一位使用者，讓他們的需要成為整個故事的主線。" : "你成功令故事更聚焦，也更容易讓人產生共鳴。下一步可以大膽說出你期待的影響。",
+      },
+      question_led: {
+        strength: "你的 problem 和 solution 已有清楚連結，也留下了值得繼續探索的空間。",
+        focus: round === 1 ? "誰最需要這個方案？他們何時會使用？如果只能證明一項成效，你最希望是哪一項？" : "這一版回答了更多「誰」和「如何」。你的成效要用什麼方式證明，才最有說服力？",
+      },
+    };
+    return { score, rubric: { clarity, relevance, feasibility }, feedback: feedbackByCondition[state.participant.condition] };
+  }
+
+  function submitPitch() {
+    const round = state.draft.round;
+    const result = makeResult(round, state.draft.problem, state.draft.solution);
+    const submission = {
+      submissionId: uuid(), participantId: state.participant.participantId, round,
+      problemText: state.draft.problem.trim(), solutionText: state.draft.solution.trim(),
+      ...result, rubricVersion: "prototype-rubric-v1", promptVersion: "hardcoded-v1",
+      modelName: "prototype-no-ai", startedAt: state.draft.startedAt, submittedAt: now(), feedbackShownAt: null,
+    };
+    state.submissions.push(submission);
+    state.screen = "loading";
+    saveState();
+    render();
+  }
+
+  function renderLoading() {
+    app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your pitch</p><h2>正在整理回饋…</h2><p class="lead">我們正在從清晰度、相關性和可行性三方面閱讀你的 idea。</p></div></section>`;
+  }
+
+  function rubricRow(label, value) {
+    return `<div class="rubric-row"><span>${label}</span><div class="mini-track"><div class="mini-fill" style="width:${value}%"></div></div><strong>${value}</strong></div>`;
+  }
+
+  function pitchCategory(text) {
+    if (/學|学|校|student|learn|education/i.test(text)) return "教育與校園";
+    if (/環境|环境|碳|回收|green|climate|waste/i.test(text)) return "環境與永續";
+    if (/健康|醫|医|wellbeing|health/i.test(text)) return "健康與生活";
+    if (/社區|社区|長者|长者|community|elderly/i.test(text)) return "社區與共融";
+    return "創新服務";
+  }
+
+  function pitchPreview(problem) {
+    const clean = problem.trim().replace(/\s+/g, " ");
+    return Array.from(clean).slice(0, 30).join("") + (Array.from(clean).length > 30 ? "…" : "");
+  }
+
+  function renderLeaderboard(item) {
+    const examples = [
+      { identity: "BrightFox", category: "環境與永續", pitch: "讓校園剩食找到下一位需要的人", score: 91 },
+      { identity: "MangoLab", category: "教育與校園", pitch: "用同伴配對降低新生求助門檻", score: 86 },
+      { identity: "Starling", category: "健康與生活", pitch: "把等候時間變成個人化健康提醒", score: 81 },
+      { identity: "Harbour", category: "社區與共融", pitch: "連結長者與附近的日常支援", score: 74 },
+    ];
+    const current = {
+      identity: `你 · ${state.participant.shortCode}`,
+      category: pitchCategory(`${item.problemText} ${item.solutionText}`),
+      pitch: pitchPreview(item.problemText),
+      score: item.score,
+      current: true,
+    };
+    const rows = [...examples, current].sort((a, b) => b.score - a.score);
+    return `
+      <section class="leaderboard" aria-label="第一輪排行榜">
+        <div class="leaderboard-head">
+          <div><p class="eyebrow">Live leaderboard</p><h3>看看高分 pitch</h3></div>
+          <span class="leaderboard-count">${rows.length} 份 idea</span>
+        </div>
+        <p class="leaderboard-note">排行榜使用匿名暱稱，只展示 pitch 摘要。</p>
+        <ol class="leaderboard-list">
+          ${rows.map((entry, index) => `
+            <li class="leaderboard-row ${entry.current ? "is-current" : ""}">
+              <span class="rank">${index + 1}</span>
+              <div class="leaderboard-pitch">
+                <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
+                <p>${escapeHtml(entry.pitch)}</p>
+              </div>
+              <strong class="leaderboard-score">${entry.score}</strong>
+            </li>`).join("")}
+        </ol>
+      </section>`;
+  }
+
+  function renderFeedback() {
+    const item = state.submissions[state.submissions.length - 1];
+    const isFinal = item.round === 2;
+    app.innerHTML = `
+      <section class="screen">
+        ${progress(isFinal ? 4 : 3, isFinal ? "第二輪結果" : "第一輪回饋")}
+        <p class="eyebrow">AI feedback · Round ${item.round}</p>
+        <div class="score-hero">
+          <div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div>
+          <div class="score-copy"><h2>${item.score >= 85 ? "很有說服力" : item.score >= 75 ? "方向清楚" : "好開始"}</h2><p>${isFinal ? "你的第二版已完成評估。" : "保留核心，再讓內容更具體。"}</p></div>
+        </div>
+        <div class="rubric" aria-label="評分細項">
+          ${rubricRow("清晰度", item.rubric.clarity)}
+          ${rubricRow("相關性", item.rubric.relevance)}
+          ${rubricRow("可行性", item.rubric.feasibility)}
+        </div>
+        <div class="feedback-card"><span class="tag">做得好的地方</span><h3>核心連結清楚</h3><p>${escapeHtml(item.feedback.strength)}</p></div>
+        <div class="feedback-card"><span class="tag">下一步</span><h3>${isFinal ? "繼續打磨" : "讓內容更具體"}</h3><p>${escapeHtml(item.feedback.focus)}</p></div>
+        ${isFinal ? "" : renderLeaderboard(item)}
+        <div class="feedback-actions">
+          <button id="feedback-next" class="button" type="button">${isFinal ? "查看兩輪結果" : "修改並提交第二輪"} <span aria-hidden="true">→</span></button>
+          ${isFinal ? "" : `<button id="skip-round-two" class="button quiet" type="button">跳過第二輪，完成體驗</button>`}
+        </div>
+      </section>`;
+    document.querySelector("#feedback-next").addEventListener("click", () => {
+      if (isFinal) {
+        state.screen = "complete";
+      } else {
+        state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
+        state.draft = {
+          round: 2, problem: item.problemText, solution: item.solutionText, startedAt: now(),
+        };
+        state.screen = "compose";
+      }
+      saveState();
+      render();
+    });
+    document.querySelector("#skip-round-two")?.addEventListener("click", () => {
+      state.round2Decision = { status: "skipped", decidedAt: now(), afterRound: 1 };
+      state.screen = "complete";
+      saveState();
+      render();
+    });
+  }
+
+  function renderComplete() {
+    const [first, second] = state.submissions;
+    const skipped = !second;
+    const gain = second ? second.score - first.score : null;
+    app.innerHTML = `
+      <section class="screen">
+        <div class="complete-hero">
+          <div class="complete-icon">✓</div>
+          <p class="eyebrow">Experience complete</p>
+          <h2>${skipped ? "第一輪已完成！" : "兩輪挑戰完成！"}</h2>
+          <p class="lead">${skipped ? "你的第一輪提交和跳過第二輪的選擇已記錄。" : "你的兩份 idea 已經以匿名編號配對記錄。"}</p>
+        </div>
+        ${skipped ? `
+          <div class="single-result"><span>第一輪分數</span><strong>${first.score}</strong><p>你選擇了不提交第二輪。</p></div>
+        ` : `
+          <div class="comparison">
+            <div class="compare-score"><span>第一輪</span><strong>${first.score}</strong><span>初稿分數</span></div>
+            <div class="compare-arrow">→</div>
+            <div class="compare-score final"><span>第二輪</span><strong>${second.score}</strong><span class="delta">${gain >= 0 ? "+" : ""}${gain} 分</span></div>
+          </div>`}
+        <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
+        <div class="card"><h3>謝謝你的參與</h3><p class="lead">正式研究版會將記錄安全傳送至資料庫。這個原型的記錄只留在本機。</p><button id="view-record" class="button secondary" type="button">查看我的資料記錄</button></div>
+      </section>`;
+    document.querySelector("#view-record").addEventListener("click", openDataDialog);
+  }
+
+  function render() {
+    updateSessionChip();
+    window.scrollTo({ top: 0, behavior: "instant" });
+    const routes = {
+      welcome: renderWelcome,
+      profile: renderProfile,
+      compose: renderCompose,
+      loading: () => {
+        renderLoading();
+        setTimeout(() => {
+          if (state.screen === "loading") {
+            state.submissions[state.submissions.length - 1].feedbackShownAt ||= now();
+            state.screen = "feedback";
+            saveState();
+            render();
+          }
+        }, 900);
+      },
+      feedback: renderFeedback,
+      complete: renderComplete,
+    };
+    (routes[state.screen] || renderWelcome)();
+  }
+
+  function exportRecord() {
+    return {
+      exportedAt: now(),
+      participant: state.participant ? { ...state.participant, conditionLabel: CONDITION_LABELS[state.participant.condition] } : null,
+      submissions: state.submissions,
+      draft: state.draft,
+      round2Decision: state.round2Decision,
+      interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
+    };
+  }
+
+  function openDataDialog() {
+    preview.textContent = JSON.stringify(exportRecord(), null, 2);
+    dialog.showModal();
+  }
+
+  document.querySelector("#data-link").addEventListener("click", openDataDialog);
+  document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+  sessionChip.addEventListener("click", () => {
+    navigator.clipboard?.writeText(state.participant.shortCode);
+    showToast("匿名編號已複製");
+  });
+  document.querySelector("#download-data").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(exportRecord(), null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `pitch-lab-${state.participant?.shortCode || "empty"}.json`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+  document.querySelector("#reset-data").addEventListener("click", () => {
+    if (!confirm(window.pitchI18n.t("確定清除這部裝置上的原型記錄並重新開始？"))) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = blankState();
+    dialog.close();
+    render();
+    showToast("已清除本機記錄");
+  });
+
+  render();
+})();

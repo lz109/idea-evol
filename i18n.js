@@ -1,0 +1,180 @@
+(function () {
+  "use strict";
+
+  const LANGUAGE_KEY = "pitch-language";
+  const supported = ["zh-Hans", "en", "zh-Hant"];
+  const browserLanguage = navigator.language || "zh-CN";
+  const detected = browserLanguage.startsWith("en") ? "en" : browserLanguage.includes("TW") || browserLanguage.includes("HK") || browserLanguage.includes("Hant") ? "zh-Hant" : "zh-Hans";
+  const language = supported.includes(localStorage.getItem(LANGUAGE_KEY)) ? localStorage.getItem(LANGUAGE_KEY) : detected;
+  localStorage.setItem(LANGUAGE_KEY, language);
+  document.documentElement.lang = language;
+
+  const translations = {
+    "Venture Engineering Lab 首頁": ["Venture Engineering Lab 首页", "Venture Engineering Lab home"],
+    "參加者識別碼": ["参与者识别码", "Participant code"],
+    "語言": ["语言", "Language"],
+    "選擇語言": ["选择语言", "Choose language"],
+    "本機資料": ["本机数据", "Local data"],
+    "本機資料記錄": ["本机数据记录", "Local data record"],
+    "關閉": ["关闭", "Close"],
+    "原型資料只儲存在這部裝置。正式版應改由後端資料庫統一記錄。": ["原型数据只存储在此设备上。正式版应由后端数据库统一记录。", "Prototype data is stored only on this device. The production version should use a central backend database."],
+    "下載 JSON": ["下载 JSON", "Download JSON"],
+    "清除並重來": ["清除并重新开始", "Clear & restart"],
+    "把一個想法，": ["把一个想法，", "Make an idea"],
+    "變得更": ["变得更", "more "],
+    "有說服力": ["有说服力", "convincing"],
+    "。": ["。", "."],
+    "寫下你的 Problem 和 Solution，獲得即時 AI 回饋，再用一次機會讓 pitch 升級。": ["写下你的 Problem 和 Solution，获得即时 AI 反馈，再用一次机会让 pitch 升级。", "Write your problem and solution, get instant AI feedback, then use one more attempt to strengthen your pitch."],
+    "體驗流程": ["体验流程", "Experience flow"],
+    "寫下想法": ["写下想法", "Write your idea"],
+    "獲得回饋": ["获得反馈", "Get feedback"],
+    "再次挑戰": ["再次挑战", "Try again"],
+    "我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。": ["我同意将我的匿名回答用于教学和研究分析，并了解我可以随时停止参与。", "I agree that my anonymous responses may be used for teaching and research, and understand that I may stop at any time."],
+    "不需註冊。我們會建立匿名編號，將你的兩次提交配對。": ["无需注册。我们会创建匿名编号，将你的两次提交配对。", "No registration required. We will create an anonymous code to match your two submissions."],
+    "開始體驗": ["开始体验", "Start experience"],
+    "關於你": ["关于你", "About you"],
+    "先認識一下": ["先认识一下", "A little about you"],
+    "今天你以什麼身份來？": ["今天你以什么身份参加？", "Which best describes you today?"],
+    "只需一題，不需要姓名或電郵。": ["只需回答一题，无需姓名或邮箱。", "Just one question—no name or email needed."],
+    "你的身份": ["你的身份", "Your role"],
+    "必填": ["必填", "Required"],
+    "中學生": ["中学生", "Secondary student"],
+    "大學生": ["大学生", "University student"],
+    "家長": ["家长", "Parent"],
+    "其他訪客": ["其他访客", "Other visitor"],
+    "建立匿名體驗": ["创建匿名体验", "Create anonymous session"],
+    "查看第一輪 AI 回饋": ["查看第一轮 AI 反馈", "View Round 1 AI feedback"],
+    "第二輪 · 最後一次": ["第二轮 · 最后一次", "Round 2 · Final attempt"],
+    "第一輪 · 初稿": ["第一轮 · 初稿", "Round 1 · First draft"],
+    "讓你的 pitch 更進一步。": ["让你的 pitch 更进一步。", "Take your pitch further."],
+    "你的 idea 是什麼？": ["你的 idea 是什么？", "What is your idea?"],
+    "已為你保留初稿。根據回饋，修改最重要的地方。": ["已为你保留初稿。根据反馈，修改最重要的地方。", "Your first draft is ready. Use the feedback to improve what matters most."],
+    "用簡單直接的方式，說清楚你看見的問題和解法。": ["用简单直接的方式，说清楚你发现的问题和解决方案。", "Explain the problem you see and your solution in a simple, direct way."],
+    "試著想像：誰正在面對這個問題？為什麼現有方法還不夠好？": ["试着想象：谁正在面对这个问题？为什么现有方法还不够好？", "Consider: Who faces this problem, and why are current solutions not good enough?"],
+    "發生了什麼問題？": ["发生了什么问题？", "What is the problem?"],
+    "例：校園活動很多，但同學很難及時找到真正感興趣的活動……": ["例：校园活动很多，但同学很难及时找到真正感兴趣的活动……", "Example: There are many campus events, but students struggle to find the ones that interest them in time…"],
+    "具體描述對象和情境": ["具体描述对象和情境", "Describe the audience and context"],
+    "你會如何解決？": ["你会如何解决？", "How will you solve it?"],
+    "例：建立一個根據興趣推薦活動、並在截止前提醒的校園平台……": ["例：创建一个根据兴趣推荐活动、并在截止前提醒的校园平台……", "Example: Build a campus platform that recommends events by interest and sends timely reminders…"],
+    "說明做法和帶來的改變": ["说明做法和带来的改变", "Explain the approach and impact"],
+    "建議總長度：80–120 字": ["建议总长度：80–120 字", "Suggested total: 80–120 words"],
+    "正在整理回饋…": ["正在整理反馈…", "Preparing your feedback…"],
+    "我們正在從清晰度、相關性和可行性三方面閱讀你的 idea。": ["我们正在从清晰度、相关性和可行性三个方面阅读你的 idea。", "We are reviewing your idea for clarity, relevance and feasibility."],
+    "第二輪結果": ["第二轮结果", "Round 2 results"],
+    "第一輪回饋": ["第一轮反馈", "Round 1 feedback"],
+    "很有說服力": ["很有说服力", "Highly convincing"],
+    "方向清楚": ["方向清晰", "Clear direction"],
+    "好開始": ["好的开始", "A good start"],
+    "你的第二版已完成評估。": ["你的第二版已完成评估。", "Your second version has been evaluated."],
+    "保留核心，再讓內容更具體。": ["保留核心，再让内容更具体。", "Keep the core idea and make the details more concrete."],
+    "評分細項": ["评分细项", "Scoring details"],
+    "清晰度": ["清晰度", "Clarity"],
+    "相關性": ["相关性", "Relevance"],
+    "可行性": ["可行性", "Feasibility"],
+    "做得好的地方": ["做得好的地方", "What works well"],
+    "核心連結清楚": ["核心联系清晰", "Clear core connection"],
+    "下一步": ["下一步", "Next step"],
+    "繼續打磨": ["继续完善", "Keep refining"],
+    "讓內容更具體": ["让内容更具体", "Make it more specific"],
+    "查看兩輪結果": ["查看两轮结果", "Compare both rounds"],
+    "修改我的 pitch": ["修改我的 pitch", "Revise my pitch"],
+    "修改並提交第二輪": ["修改并提交第二轮", "Revise and submit Round 2"],
+    "跳過第二輪，完成體驗": ["跳过第二轮，完成体验", "Skip Round 2 and finish"],
+    "第一輪排行榜": ["第一轮排行榜", "Round 1 leaderboard"],
+    "看看高分 pitch": ["看看高分 pitch", "Explore top pitches"],
+    "排行榜使用匿名暱稱，只展示 pitch 摘要。": ["排行榜使用匿名昵称，只展示 pitch 摘要。", "The leaderboard uses anonymous aliases and shows pitch summaries only."],
+    "教育與校園": ["教育与校园", "Education & campus"],
+    "環境與永續": ["环境与可持续发展", "Environment & sustainability"],
+    "健康與生活": ["健康与生活", "Health & wellbeing"],
+    "社區與共融": ["社区与共融", "Community & inclusion"],
+    "創新服務": ["创新服务", "Innovative service"],
+    "讓校園剩食找到下一位需要的人": ["让校园剩余食物找到下一个需要的人", "Match surplus campus food with someone who needs it"],
+    "用同伴配對降低新生求助門檻": ["通过同伴配对降低新生求助门槛", "Make it easier for new students to seek help through peer matching"],
+    "把等候時間變成個人化健康提醒": ["把等候时间变成个性化健康提醒", "Turn waiting time into personalised health reminders"],
+    "連結長者與附近的日常支援": ["连接长者与附近的日常支持", "Connect older people with nearby everyday support"],
+    "兩輪挑戰完成！": ["两轮挑战完成！", "You completed both rounds!"],
+    "第一輪已完成！": ["第一轮已完成！", "Round 1 complete!"],
+    "你的第一輪提交和跳過第二輪的選擇已記錄。": ["你的第一轮提交和跳过第二轮的选择已记录。", "Your Round 1 submission and decision to skip Round 2 have been recorded."],
+    "第一輪分數": ["第一轮分数", "Round 1 score"],
+    "你選擇了不提交第二輪。": ["你选择了不提交第二轮。", "You chose not to submit a second round."],
+    "你的兩份 idea 已經以匿名編號配對記錄。": ["你的两份 idea 已通过匿名编号配对记录。", "Your two ideas have been matched using your anonymous code."],
+    "第一輪": ["第一轮", "Round 1"],
+    "初稿分數": ["初稿分数", "First-draft score"],
+    "第二輪": ["第二轮", "Round 2"],
+    "你的匿名體驗編號": ["你的匿名体验编号", "Your anonymous session code"],
+    "謝謝你的參與": ["感谢你的参与", "Thank you for taking part"],
+    "正式研究版會將記錄安全傳送至資料庫。這個原型的記錄只留在本機。": ["正式研究版会将记录安全传送至数据库。此原型的记录仅保存在本机。", "The production study will securely send records to a database. This prototype stores them only on this device."],
+    "查看我的資料記錄": ["查看我的数据记录", "View my data record"],
+    "匿名編號已複製": ["匿名编号已复制", "Anonymous code copied"],
+    "確定清除這部裝置上的原型記錄並重新開始？": ["确定清除此设备上的原型记录并重新开始？", "Clear the prototype record on this device and start again?"],
+    "已清除本機記錄": ["已清除本机记录", "Local record cleared"],
+    "你已經把問題對象和解決方向連在一起，讀者能快速理解 idea 的核心。": ["你已经把问题对象和解决方向联系起来，读者能快速理解 idea 的核心。", "You connect the target audience with the solution, so readers can quickly understand the core idea."],
+    "下一版請加入一個具體使用情境，並用一句話說明你的方案比現有做法好在哪裡。": ["下一版请加入一个具体使用场景，并用一句话说明你的方案比现有做法好在哪里。", "In the next version, add a specific use case and explain in one sentence why your solution is better than current options."],
+    "新版加入了更明確的情境，論點更集中。再補一個可量度成果，pitch 會更完整。": ["新版加入了更明确的场景，论点更集中。再补充一个可衡量的成果，pitch 会更完整。", "The new version has a clearer context and tighter argument. Add one measurable outcome to make the pitch more complete."],
+    "這是一個有潛力的起點：你留意到真實需要，也提出了能讓人想像的方向。": ["这是一个有潜力的起点：你注意到真实需求，也提出了让人可以想象的方向。", "This is a promising start: you identified a real need and proposed a direction people can imagine."],
+    "你可以再向前一步：挑選最重要的一位使用者，讓他們的需要成為整個故事的主線。": ["你可以再进一步：选择最重要的一位用户，让他们的需求成为整个故事的主线。", "Take it one step further: choose your most important user and make their need the main thread of the story."],
+    "你成功令故事更聚焦，也更容易讓人產生共鳴。下一步可以大膽說出你期待的影響。": ["你成功让故事更聚焦，也更容易引起共鸣。下一步可以大胆说出你期待的影响。", "You made the story more focused and relatable. Next, state the impact you expect with confidence."],
+    "你的 problem 和 solution 已有清楚連結，也留下了值得繼續探索的空間。": ["你的 problem 和 solution 已有清晰联系，也留下了值得继续探索的空间。", "Your problem and solution are clearly connected, with room for further exploration."],
+    "誰最需要這個方案？他們何時會使用？如果只能證明一項成效，你最希望是哪一項？": ["谁最需要这个方案？他们会在何时使用？如果只能证明一项成效，你最希望是哪一项？", "Who needs this solution most? When would they use it? If you could prove only one outcome, what would it be?"],
+    "這一版回答了更多「誰」和「如何」。你的成效要用什麼方式證明，才最有說服力？": ["这一版回答了更多“谁”和“如何”。用什么方式证明成效才最有说服力？", "This version answers more of the who and how. What evidence would make your impact most convincing?"],
+  };
+
+  const column = language === "zh-Hans" ? 0 : 1;
+  function t(source) {
+    if (language === "zh-Hant") return source;
+    return translations[source]?.[column] || source;
+  }
+
+  function translateDynamic(value) {
+    if (language === "zh-Hant") return value;
+    if (/^\d+ 字$/.test(value)) return language === "en" ? value.replace(" 字", " words") : value;
+    if (/^共 \d+ 字$/.test(value)) return language === "en" ? value.replace("共 ", "Total: ").replace(" 字", " words") : value;
+    if (/^提交第 \d+ 輪$/.test(value)) {
+      const n = value.match(/\d+/)[0];
+      return language === "en" ? `Submit Round ${n}` : `提交第 ${n} 轮`;
+    }
+    if (/^\d+ 分：$/.test(value)) return language === "en" ? value.replace(" 分：", " points: ") : value.replace("分", "分");
+    if (/^[+-]?\d+ 分$/.test(value)) return language === "en" ? value.replace(" 分", " points") : value;
+    if (/^\d+ 份 idea$/.test(value)) return language === "en" ? value.replace(" 份 idea", " ideas") : value;
+    if (/^你 · /.test(value)) return language === "en" ? value.replace("你 · ", "You · ") : value;
+    return t(value);
+  }
+
+  function translateNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const original = node.nodeValue;
+      const trimmed = original.trim();
+      if (!trimmed) return;
+      const translated = translateDynamic(trimmed);
+      if (translated !== trimmed) node.nodeValue = original.replace(trimmed, translated);
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    ["placeholder", "aria-label", "title"].forEach((attr) => {
+      if (node.hasAttribute(attr)) node.setAttribute(attr, t(node.getAttribute(attr)));
+    });
+    [...node.childNodes].forEach(translateNode);
+  }
+
+  const observer = new MutationObserver((mutations) => {
+    observer.disconnect();
+    mutations.forEach((mutation) => {
+      if (mutation.type === "characterData") translateNode(mutation.target);
+      mutation.addedNodes.forEach(translateNode);
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.querySelector("#language-select");
+    select.value = language;
+    select.addEventListener("change", () => {
+      localStorage.setItem(LANGUAGE_KEY, select.value);
+      location.reload();
+    });
+    translateNode(document.body);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+
+  window.pitchI18n = { language, t };
+})();
