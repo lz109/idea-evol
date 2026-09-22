@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "info-day-pitch-lab-v1";
+  const STORAGE_KEY = "info-day-pitch-lab-v2";
   const CONDITIONS = ["directive", "supportive", "question_led"];
   const CONDITION_LABELS = {
     directive: "具體建議組",
@@ -21,7 +21,7 @@
 
   function blankState() {
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       participant: null,
       submissions: [],
       draft: { round: 1, problem: "", solution: "", startedAt: null },
@@ -34,8 +34,9 @@
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (saved && saved.schemaVersion === 1) {
+      if (saved && saved.schemaVersion === 2) {
         saved.language = localStorage.getItem("pitch-language") || saved.language || "zh-Hans";
+        if (saved.screen === "loading") saved.screen = "compose";
         return saved;
       }
       return blankState();
@@ -77,6 +78,22 @@
   function totalLength(problem, solution) { return textLength(problem) + textLength(solution); }
   function escapeHtml(value) {
     return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
+  }
+
+  function isLocalPreview() {
+    return ["localhost", "127.0.0.1", ""].includes(location.hostname);
+  }
+
+  async function apiRequest(path, options = {}) {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (state.participant?.sessionToken) {
+      headers.Authorization = `Bearer ${state.participant.sessionToken}`;
+      headers["X-Participant-Id"] = state.participant.participantId;
+    }
+    const response = await fetch(path, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || "暫時無法連接服務，請稍後再試。");
+    return data;
   }
 
   function showToast(message) {
@@ -154,13 +171,35 @@
     const radios = [...document.querySelectorAll('input[name="role"]')];
     const button = document.querySelector("#create-session");
     radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = false; }));
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const role = document.querySelector('input[name="role"]:checked').value;
-      state.participant = {
-        participantId: uuid(), shortCode: shortCode(), condition: pickCondition(), role,
-        consentedAt: now(), createdAt: now(), userAgent: navigator.userAgent,
-        interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
-      };
+      const interfaceLanguage = localStorage.getItem("pitch-language") || state.language;
+      button.disabled = true;
+      button.textContent = "正在建立匿名體驗…";
+      try {
+        const created = await apiRequest("/api/participants", {
+          method: "POST",
+          body: JSON.stringify({ role, interfaceLanguage, consentedAt: now() }),
+        });
+        state.participant = {
+          participantId: created.participant_id,
+          shortCode: created.short_code,
+          sessionToken: created.sessionToken,
+          role, consentedAt: now(), createdAt: now(), interfaceLanguage,
+        };
+      } catch (error) {
+        if (!isLocalPreview()) {
+          button.disabled = false;
+          button.textContent = "建立匿名體驗 →";
+          showToast(error.message);
+          return;
+        }
+        state.participant = {
+          participantId: uuid(), shortCode: shortCode(), sessionToken: "local-preview",
+          condition: pickCondition(), role, consentedAt: now(), createdAt: now(), interfaceLanguage,
+        };
+        showToast("本機預覽：資料未寫入伺服器");
+      }
       state.draft.startedAt = now();
       state.screen = "compose";
       saveState();
@@ -256,19 +295,47 @@
     return { score, rubric: { clarity, relevance, feasibility }, feedback: feedbackByCondition[state.participant.condition] };
   }
 
-  function submitPitch() {
+  async function submitPitch() {
     const round = state.draft.round;
-    const result = makeResult(round, state.draft.problem, state.draft.solution);
-    const submission = {
-      submissionId: uuid(), participantId: state.participant.participantId, round,
-      problemText: state.draft.problem.trim(), solutionText: state.draft.solution.trim(),
-      ...result, rubricVersion: "prototype-rubric-v1", promptVersion: "hardcoded-v1",
-      modelName: "prototype-no-ai", startedAt: state.draft.startedAt, submittedAt: now(), feedbackShownAt: null,
-    };
-    state.submissions.push(submission);
     state.screen = "loading";
     saveState();
     render();
+    try {
+      let result;
+      try {
+        const serverResult = await apiRequest("/api/submissions", {
+          method: "POST",
+          body: JSON.stringify({
+            round, problemText: state.draft.problem, solutionText: state.draft.solution,
+            startedAt: state.draft.startedAt,
+            interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
+          }),
+        });
+        result = {
+          submissionId: serverResult.submission_id,
+          score: serverResult.score,
+          rubric: { clarity: serverResult.clarity, relevance: serverResult.relevance, feasibility: serverResult.feasibility },
+          feedback: { strength: serverResult.feedback_strength, focus: serverResult.feedback_focus },
+          rubricVersion: "prototype-rubric-v2", promptVersion: "hardcoded-server-v2", modelName: "prototype-no-ai",
+        };
+      } catch (error) {
+        if (!isLocalPreview()) throw error;
+        result = { submissionId: uuid(), ...makeResult(round, state.draft.problem, state.draft.solution), rubricVersion: "prototype-rubric-v1", promptVersion: "local-fallback-v1", modelName: "prototype-no-ai" };
+      }
+      state.submissions.push({
+        ...result, participantId: state.participant.participantId, round,
+        problemText: state.draft.problem.trim(), solutionText: state.draft.solution.trim(),
+        startedAt: state.draft.startedAt, submittedAt: now(), feedbackShownAt: now(),
+      });
+      state.screen = "feedback";
+      saveState();
+      render();
+    } catch (error) {
+      state.screen = "compose";
+      saveState();
+      render();
+      showToast(error.message);
+    }
   }
 
   function renderLoading() {
@@ -293,39 +360,54 @@
   }
 
   function renderLeaderboard(item) {
-    const examples = [
-      { identity: "BrightFox", category: "環境與永續", pitch: "讓校園剩食找到下一位需要的人", score: 91 },
-      { identity: "MangoLab", category: "教育與校園", pitch: "用同伴配對降低新生求助門檻", score: 86 },
-      { identity: "Starling", category: "健康與生活", pitch: "把等候時間變成個人化健康提醒", score: 81 },
-      { identity: "Harbour", category: "社區與共融", pitch: "連結長者與附近的日常支援", score: 74 },
-    ];
-    const current = {
-      identity: `你 · ${state.participant.shortCode}`,
-      category: pitchCategory(`${item.problemText} ${item.solutionText}`),
-      pitch: pitchPreview(item.problemText),
-      score: item.score,
-      current: true,
-    };
-    const rows = [...examples, current].sort((a, b) => b.score - a.score);
     return `
       <section class="leaderboard" aria-label="第一輪排行榜">
         <div class="leaderboard-head">
           <div><p class="eyebrow">Live leaderboard</p><h3>看看高分 pitch</h3></div>
-          <span class="leaderboard-count">${rows.length} 份 idea</span>
+          <span id="leaderboard-count" class="leaderboard-count">—</span>
         </div>
         <p class="leaderboard-note">排行榜使用匿名暱稱，只展示 pitch 摘要。</p>
-        <ol class="leaderboard-list">
-          ${rows.map((entry, index) => `
-            <li class="leaderboard-row ${entry.current ? "is-current" : ""}">
-              <span class="rank">${index + 1}</span>
-              <div class="leaderboard-pitch">
-                <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
-                <p>${escapeHtml(entry.pitch)}</p>
-              </div>
-              <strong class="leaderboard-score">${entry.score}</strong>
-            </li>`).join("")}
-        </ol>
+        <ol id="leaderboard-list" class="leaderboard-list"><li class="leaderboard-loading">正在載入即時排行榜…</li></ol>
       </section>`;
+  }
+
+  function leaderboardRows(rows) {
+    return rows.map((entry, index) => `
+      <li class="leaderboard-row ${entry.current ? "is-current" : ""}">
+        <span class="rank">${index + 1}</span>
+        <div class="leaderboard-pitch">
+          <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
+          <p>${escapeHtml(entry.pitch)}</p>
+        </div>
+        <strong class="leaderboard-score">${entry.score}</strong>
+      </li>`).join("");
+  }
+
+  async function loadLeaderboard(item) {
+    const list = document.querySelector("#leaderboard-list");
+    const count = document.querySelector("#leaderboard-count");
+    if (!list || !count) return;
+    try {
+      const data = await apiRequest("/api/leaderboard");
+      const rows = (data.entries || []).map((entry) => ({
+        identity: entry.short_code === state.participant.shortCode ? `你 · ${entry.short_code}` : entry.short_code,
+        category: entry.category,
+        pitch: entry.pitch_preview,
+        score: entry.score,
+        current: entry.short_code === state.participant.shortCode,
+      }));
+      count.textContent = `${rows.length} 份 idea`;
+      list.innerHTML = rows.length ? leaderboardRows(rows) : `<li class="leaderboard-loading">成為第一位上榜者！</li>`;
+    } catch (_) {
+      const current = [{
+        identity: `你 · ${state.participant.shortCode}`,
+        category: pitchCategory(`${item.problemText} ${item.solutionText}`),
+        pitch: pitchPreview(item.problemText), score: item.score, current: true,
+      }];
+      count.textContent = "1 份 idea";
+      list.innerHTML = leaderboardRows(current);
+      showToast("即時排行榜暫時無法更新");
+    }
   }
 
   function renderFeedback() {
@@ -352,10 +434,22 @@
           ${isFinal ? "" : `<button id="skip-round-two" class="button quiet" type="button">跳過第二輪，完成體驗</button>`}
         </div>
       </section>`;
-    document.querySelector("#feedback-next").addEventListener("click", () => {
+    if (!isFinal) loadLeaderboard(item);
+    document.querySelector("#feedback-next").addEventListener("click", async () => {
       if (isFinal) {
         state.screen = "complete";
       } else {
+        const nextButton = document.querySelector("#feedback-next");
+        nextButton.disabled = true;
+        try {
+          await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "continued" }) });
+        } catch (error) {
+          if (!isLocalPreview()) {
+            nextButton.disabled = false;
+            showToast(error.message);
+            return;
+          }
+        }
         state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
         state.draft = {
           round: 2, problem: item.problemText, solution: item.solutionText, startedAt: now(),
@@ -365,7 +459,18 @@
       saveState();
       render();
     });
-    document.querySelector("#skip-round-two")?.addEventListener("click", () => {
+    document.querySelector("#skip-round-two")?.addEventListener("click", async () => {
+      const skipButton = document.querySelector("#skip-round-two");
+      skipButton.disabled = true;
+      try {
+        await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "skipped" }) });
+      } catch (error) {
+        if (!isLocalPreview()) {
+          skipButton.disabled = false;
+          showToast(error.message);
+          return;
+        }
+      }
       state.round2Decision = { status: "skipped", decidedAt: now(), afterRound: 1 };
       state.screen = "complete";
       saveState();
@@ -394,7 +499,7 @@
             <div class="compare-score final"><span>第二輪</span><strong>${second.score}</strong><span class="delta">${gain >= 0 ? "+" : ""}${gain} 分</span></div>
           </div>`}
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
-        <div class="card"><h3>謝謝你的參與</h3><p class="lead">正式研究版會將記錄安全傳送至資料庫。這個原型的記錄只留在本機。</p><button id="view-record" class="button secondary" type="button">查看我的資料記錄</button></div>
+        <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p><button id="view-record" class="button secondary" type="button">查看我的資料記錄</button></div>
       </section>`;
     document.querySelector("#view-record").addEventListener("click", openDataDialog);
   }
@@ -406,17 +511,7 @@
       welcome: renderWelcome,
       profile: renderProfile,
       compose: renderCompose,
-      loading: () => {
-        renderLoading();
-        setTimeout(() => {
-          if (state.screen === "loading") {
-            state.submissions[state.submissions.length - 1].feedbackShownAt ||= now();
-            state.screen = "feedback";
-            saveState();
-            render();
-          }
-        }, 900);
-      },
+      loading: renderLoading,
       feedback: renderFeedback,
       complete: renderComplete,
     };
@@ -424,9 +519,11 @@
   }
 
   function exportRecord() {
+    const participant = state.participant ? { ...state.participant } : null;
+    if (participant) delete participant.sessionToken;
     return {
       exportedAt: now(),
-      participant: state.participant ? { ...state.participant, conditionLabel: CONDITION_LABELS[state.participant.condition] } : null,
+      participant: participant ? { ...participant, conditionLabel: CONDITION_LABELS[participant.condition] || null } : null,
       submissions: state.submissions,
       draft: state.draft,
       round2Decision: state.round2Decision,

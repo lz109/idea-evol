@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Research Dashboard · Venture Engineering Lab</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="admin-shell">
+      <header class="admin-header">
+        <div><p class="eyebrow">Venture Engineering Lab</p><h1>Research dashboard</h1></div>
+        <a class="admin-back" href="/">返回体验</a>
+      </header>
+      <section id="admin-login" class="card admin-login">
+        <h2>管理员访问</h2>
+        <p class="lead">输入在 Vercel 中设置的管理员导出密码。密码只保存在当前标签页。</p>
+        <label class="field-label" for="admin-token">管理员密码</label>
+        <input id="admin-token" class="admin-input" type="password" autocomplete="current-password" />
+        <button id="admin-open" class="button" type="button">打开 dashboard</button>
+        <p id="admin-error" class="admin-error" role="alert"></p>
+      </section>
+      <section id="admin-content" class="hidden">
+        <div class="admin-toolbar">
+          <div><p class="eyebrow">Live overview</p><h2>现场数据</h2></div>
+          <div class="admin-actions"><button id="admin-refresh" class="button secondary" type="button">刷新</button><button id="admin-export" class="button" type="button">导出 CSV</button></div>
+        </div>
+        <div id="stats-grid" class="stats-grid"></div>
+        <div class="card"><h3>随机分组人数</h3><div id="condition-stats" class="condition-stats"></div></div>
+        <p id="updated-at" class="admin-updated"></p>
+      </section>
+    </div>
+    <script src="admin.js"></script>
+  </body>
+</html>
