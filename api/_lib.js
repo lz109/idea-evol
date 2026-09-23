@@ -104,6 +104,18 @@ export function select(path) {
   return supabaseFetch(path, { method: "GET" });
 }
 
+export async function selectAll(path, pageSize = 1000) {
+  const rows = [];
+  for (let from = 0; ; from += pageSize) {
+    const page = await supabaseFetch(path, {
+      method: "GET",
+      headers: { Range: `${from}-${from + pageSize - 1}` },
+    });
+    rows.push(...(page || []));
+    if (!page || page.length < pageSize) return rows;
+  }
+}
+
 export async function rateLimit(request, action, limit, windowSeconds) {
   const key = sha256(`${process.env.IP_HASH_SALT}:${requestIp(request)}`);
   const allowed = await rpc("consume_rate_limit", {
