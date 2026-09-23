@@ -499,9 +499,35 @@
             <div class="compare-score final"><span>第二輪</span><strong>${second.score}</strong><span class="delta">${gain >= 0 ? "+" : ""}${gain} 分</span></div>
           </div>`}
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
-        <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p><button id="view-record" class="button secondary" type="button">查看我的資料記錄</button></div>
+        <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
+          ${skipped ? `<button id="resume-round-two" class="button" type="button">返回填寫第二輪 <span aria-hidden="true">→</span></button>` : ""}
+          <button id="view-record" class="button secondary record-button" type="button">查看我的資料記錄</button>
+        </div>
       </section>`;
     document.querySelector("#view-record").addEventListener("click", openDataDialog);
+    document.querySelector("#resume-round-two")?.addEventListener("click", async () => {
+      const button = document.querySelector("#resume-round-two");
+      button.disabled = true;
+      try {
+        await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "continued" }) });
+      } catch (error) {
+        if (!isLocalPreview()) {
+          button.disabled = false;
+          showToast(error.message);
+          return;
+        }
+      }
+      state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
+      state.draft = {
+        round: 2,
+        problem: first.problemText,
+        solution: first.solutionText,
+        startedAt: now(),
+      };
+      state.screen = "compose";
+      saveState();
+      render();
+    });
   }
 
   function render() {

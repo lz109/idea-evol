@@ -101,6 +101,7 @@
     "你的第一輪提交和跳過第二輪的選擇已記錄。": ["你的第一轮提交和跳过第二轮的选择已记录。", "Your Round 1 submission and decision to skip Round 2 have been recorded."],
     "第一輪分數": ["第一轮分数", "Round 1 score"],
     "你選擇了不提交第二輪。": ["你选择了不提交第二轮。", "You chose not to submit a second round."],
+    "返回填寫第二輪": ["返回填写第二轮", "Return to Round 2"],
     "你的兩份 idea 已經以匿名編號配對記錄。": ["你的两份 idea 已通过匿名编号配对记录。", "Your two ideas have been matched using your anonymous code."],
     "第一輪": ["第一轮", "Round 1"],
     "初稿分數": ["初稿分数", "First-draft score"],
