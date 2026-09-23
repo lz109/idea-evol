@@ -243,8 +243,25 @@ textarea::placeholder { color: #9ba59f; }
 .dialog-head h2 { font-size: 25px; }
 .icon-button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink); font-size: 24px; cursor: pointer; }
 .dialog-copy { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.data-dialog pre { max-height: 38dvh; padding: 14px; overflow: auto; border-radius: 12px; background: #eff1ec; color: #345047; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
-.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.record-preview { max-height: 56dvh; overflow: auto; }
+.record-identity { margin-bottom: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.record-identity > div { padding: 12px; border-radius: 12px; background: var(--soft-green); }
+.record-identity span, .record-identity strong { display: block; }
+.record-identity span { margin-bottom: 4px; color: var(--muted); font-size: 10px; }
+.record-identity strong { font-size: 13px; overflow-wrap: anywhere; }
+.record-rounds { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.record-round { min-width: 0; padding: 16px; background: #fafaf7; }
+.record-round + .record-round { border-left: 1px solid var(--line); }
+.record-round.is-empty { display: grid; min-height: 160px; place-items: center; color: #9ba59f; }
+.record-round-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.record-round-head h3 { margin: 0; font-size: 15px; }
+.record-round-head strong { font-size: 24px; }
+.record-round-head small { color: var(--muted); font-size: 10px; }
+.record-field { margin-bottom: 13px; }
+.record-field span { display: block; margin-bottom: 4px; color: #718078; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; }
+.record-field p { margin: 0 0 5px; color: #40564f; font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-round time { color: #929d98; font-size: 9px; }
+.record-empty { padding: 36px 15px; border-radius: 14px; background: #f1f2ed; color: var(--muted); text-align: center; }
 
 @media (min-width: 640px) {
   .app-shell { padding-left: 32px; padding-right: 32px; }
@@ -264,7 +281,8 @@ textarea::placeholder { color: #9ba59f; }
   .score-hero { grid-template-columns: 92px 1fr; gap: 15px; padding: 19px; }
   .score-ring { width: 90px; }
   .score-value { font-size: 31px; }
-  .dialog-actions { grid-template-columns: 1fr; }
+  .record-identity, .record-rounds { grid-template-columns: 1fr; }
+  .record-round + .record-round { border-top: 1px solid var(--line); border-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

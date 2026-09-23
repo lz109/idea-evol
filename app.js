@@ -531,8 +531,39 @@
     };
   }
 
+  function formatRecordDate(value) {
+    if (!value) return "—";
+    return new Date(value).toLocaleString(localStorage.getItem("pitch-language") || state.language);
+  }
+
+  function submissionRecord(item) {
+    if (!item) return `<section class="record-round is-empty"><h3>尚未提交</h3></section>`;
+    return `<section class="record-round">
+      <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
+      <div class="record-field"><span>Problem</span><p>${escapeHtml(item.problemText)}</p></div>
+      <div class="record-field"><span>Solution</span><p>${escapeHtml(item.solutionText)}</p></div>
+      <div class="record-field"><span>AI feedback</span><p>${escapeHtml(item.feedback.strength)}</p><p>${escapeHtml(item.feedback.focus)}</p></div>
+      <time>${formatRecordDate(item.submittedAt)}</time>
+    </section>`;
+  }
+
+  function recordMarkup() {
+    if (!state.participant) return `<div class="record-empty">尚未建立匿名體驗。</div>`;
+    const decision = state.round2Decision?.status === "skipped" ? "已選擇跳過第二輪" : state.submissions[1] ? "已完成兩輪" : "等待第二輪決定";
+    return `
+      <div class="record-identity">
+        <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
+        <div><span>參與者身份</span><strong>${escapeHtml(state.participant.role)}</strong></div>
+        <div><span>目前狀態</span><strong>${decision}</strong></div>
+      </div>
+      <div class="record-rounds">
+        ${submissionRecord(state.submissions[0])}
+        ${submissionRecord(state.submissions[1])}
+      </div>`;
+  }
+
   function openDataDialog() {
-    preview.textContent = JSON.stringify(exportRecord(), null, 2);
+    preview.innerHTML = recordMarkup();
     dialog.showModal();
   }
 
@@ -542,22 +573,5 @@
     navigator.clipboard?.writeText(state.participant.shortCode);
     showToast("匿名編號已複製");
   });
-  document.querySelector("#download-data").addEventListener("click", () => {
-    const blob = new Blob([JSON.stringify(exportRecord(), null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `pitch-lab-${state.participant?.shortCode || "empty"}.json`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-  document.querySelector("#reset-data").addEventListener("click", () => {
-    if (!confirm(window.pitchI18n.t("確定清除這部裝置上的原型記錄並重新開始？"))) return;
-    localStorage.removeItem(STORAGE_KEY);
-    state = blankState();
-    dialog.close();
-    render();
-    showToast("已清除本機記錄");
-  });
-
   render();
 })();

@@ -15,11 +15,9 @@
     "語言": ["语言", "Language"],
     "選擇語言": ["选择语言", "Choose language"],
     "本機資料": ["本机数据", "Local data"],
-    "本機資料記錄": ["本机数据记录", "Local data record"],
+    "我的提交記錄": ["我的提交记录", "My submission record"],
     "關閉": ["关闭", "Close"],
-    "這裡顯示的是本機恢復用副本；研究記錄以伺服器資料庫為準。": ["这里显示的是本机恢复用副本；研究记录以服务器数据库为准。", "This is the local recovery copy; the server database is the authoritative research record."],
-    "下載 JSON": ["下载 JSON", "Download JSON"],
-    "清除並重來": ["清除并重新开始", "Clear & restart"],
+    "每位參與者最多提交兩輪；完成後不能重新開始或再次刷分。": ["每位参与者最多提交两轮；完成后不能重新开始或再次刷分。", "Each participant may submit at most two rounds and cannot restart after completion."],
     "把一個想法，": ["把一个想法，", "Make an idea"],
     "變得更": ["变得更", "more "],
     "有說服力": ["有说服力", "convincing"],
@@ -111,9 +109,15 @@
     "謝謝你的參與": ["感谢你的参与", "Thank you for taking part"],
     "你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。": ["你的研究记录已安全传送；本机只保留一份用于恢复进度的副本。", "Your research record was sent securely; this device keeps only a recovery copy."],
     "查看我的資料記錄": ["查看我的数据记录", "View my data record"],
+    "尚未建立匿名體驗。": ["尚未创建匿名体验。", "No anonymous session has been created."],
+    "尚未提交": ["尚未提交", "Not submitted"],
+    "匿名編號": ["匿名编号", "Anonymous code"],
+    "參與者身份": ["参与者身份", "Participant role"],
+    "目前狀態": ["目前状态", "Current status"],
+    "已選擇跳過第二輪": ["已选择跳过第二轮", "Round 2 skipped"],
+    "已完成兩輪": ["已完成两轮", "Both rounds completed"],
+    "等待第二輪決定": ["等待第二轮决定", "Awaiting Round 2 decision"],
     "匿名編號已複製": ["匿名编号已复制", "Anonymous code copied"],
-    "確定清除這部裝置上的原型記錄並重新開始？": ["确定清除此设备上的原型记录并重新开始？", "Clear the prototype record on this device and start again?"],
-    "已清除本機記錄": ["已清除本机记录", "Local record cleared"],
     "你已經把問題對象和解決方向連在一起，讀者能快速理解 idea 的核心。": ["你已经把问题对象和解决方向联系起来，读者能快速理解 idea 的核心。", "You connect the target audience with the solution, so readers can quickly understand the core idea."],
     "下一版請加入一個具體使用情境，並用一句話說明你的方案比現有做法好在哪裡。": ["下一版请加入一个具体使用场景，并用一句话说明你的方案比现有做法好在哪里。", "In the next version, add a specific use case and explain in one sentence why your solution is better than current options."],
     "新版加入了更明確的情境，論點更集中。再補一個可量度成果，pitch 會更完整。": ["新版加入了更明确的场景，论点更集中。再补充一个可衡量的成果，pitch 会更完整。", "The new version has a clearer context and tighter argument. Add one measurable outcome to make the pitch more complete."],
@@ -138,6 +142,10 @@
     if (/^提交第 \d+ 輪$/.test(value)) {
       const n = value.match(/\d+/)[0];
       return language === "en" ? `Submit Round ${n}` : `提交第 ${n} 轮`;
+    }
+    if (/^第 \d+ 輪$/.test(value)) {
+      const n = value.match(/\d+/)[0];
+      return language === "en" ? `Round ${n}` : `第 ${n} 轮`;
     }
     if (/^\d+ 分：$/.test(value)) return language === "en" ? value.replace(" 分：", " points: ") : value.replace("分", "分");
     if (/^[+-]?\d+ 分$/.test(value)) return language === "en" ? value.replace(" 分", " points") : value;

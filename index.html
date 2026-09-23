@@ -44,17 +44,13 @@
     <dialog id="data-dialog" class="data-dialog">
       <div class="dialog-head">
         <div>
-          <p class="eyebrow">Prototype storage</p>
-          <h2>本機資料記錄</h2>
+          <p class="eyebrow">Your record</p>
+          <h2>我的提交記錄</h2>
         </div>
         <button id="close-dialog" class="icon-button" type="button" aria-label="關閉">×</button>
       </div>
-      <p class="dialog-copy">這裡顯示的是本機恢復用副本；研究記錄以伺服器資料庫為準。</p>
-      <pre id="data-preview"></pre>
-      <div class="dialog-actions">
-        <button id="download-data" class="button secondary" type="button">下載 JSON</button>
-        <button id="reset-data" class="button danger" type="button">清除並重來</button>
-      </div>
+      <p class="dialog-copy">每位參與者最多提交兩輪；完成後不能重新開始或再次刷分。</p>
+      <div id="data-preview" class="record-preview"></div>
     </dialog>
 
     <script src="i18n.js"></script>
