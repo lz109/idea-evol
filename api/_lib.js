@@ -34,6 +34,8 @@ export function validateOrigin(request) {
     request.headers.host ? `${forwardedProto}://${request.headers.host}` : null,
     "http://localhost:4173",
     "http://127.0.0.1:4173",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
   ].filter(Boolean));
   if (!allowed.has(origin)) {
     const error = new Error("Origin not allowed");

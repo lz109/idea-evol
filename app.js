@@ -2,6 +2,8 @@
   "use strict";
 
   const STORAGE_KEY = "info-day-pitch-lab-v2";
+  const LANGUAGE_KEY = "pitch-language";
+  const LANGUAGE_CHOSEN_KEY = "pitch-language-chosen";
   const CONDITIONS = ["directive", "supportive", "question_led"];
   const CONDITION_LABELS = {
     directive: "具體建議組",
@@ -35,7 +37,8 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (saved && saved.schemaVersion === 2) {
-        saved.language = localStorage.getItem("pitch-language") || saved.language || "zh-Hans";
+        saved.language = saved.participant?.interfaceLanguage || saved.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
+        localStorage.setItem(LANGUAGE_KEY, saved.language);
         if (saved.screen === "loading") saved.screen = "compose";
         return saved;
       }
@@ -68,9 +71,12 @@
   }
 
   function now() { return new Date().toISOString(); }
+  function interfaceLanguage() {
+    return state.participant?.interfaceLanguage || state.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
+  }
   function textLength(text) {
     const clean = text.trim().replace(/\s+/g, " ");
-    if ((localStorage.getItem("pitch-language") || state.language) === "en") {
+    if (interfaceLanguage() === "en") {
       return clean ? (clean.match(/[\p{Script=Han}]|[\p{L}\p{N}'-]+/gu) || []).length : 0;
     }
     return Array.from(clean).length;
@@ -121,6 +127,8 @@
   }
 
   function renderWelcome() {
+    const languageChosen = localStorage.getItem(LANGUAGE_CHOSEN_KEY) === "true";
+    const selectedLanguage = languageChosen ? interfaceLanguage() : "";
     app.innerHTML = `
       <section class="screen">
         <div class="hero">
@@ -134,6 +142,18 @@
           <div class="feature"><strong>03</strong><span>再次挑戰</span></div>
         </div>
         <div class="card">
+          <div class="language-step">
+            <div class="language-step-head">
+              <strong>選擇你的體驗語言</strong>
+              <span>AI 回饋將使用你選擇的語言</span>
+            </div>
+            <div class="language-options" role="radiogroup" aria-label="選擇語言">
+              <label class="language-option"><input type="radio" name="interface-language" value="zh-Hans" ${selectedLanguage === "zh-Hans" ? "checked" : ""}><span>简体中文</span></label>
+              <label class="language-option"><input type="radio" name="interface-language" value="en" ${selectedLanguage === "en" ? "checked" : ""}><span>English</span></label>
+              <label class="language-option"><input type="radio" name="interface-language" value="zh-Hant" ${selectedLanguage === "zh-Hant" ? "checked" : ""}><span>繁體中文</span></label>
+            </div>
+            <p class="language-lock-note">開始後不能更改語言</p>
+          </div>
           <label class="consent-row">
             <input id="consent" type="checkbox" />
             <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
@@ -145,8 +165,24 @@
 
     const consent = document.querySelector("#consent");
     const next = document.querySelector("#welcome-next");
-    consent.addEventListener("change", () => { next.disabled = !consent.checked; });
-    next.addEventListener("click", () => { state.screen = "profile"; saveState(); render(); });
+    const languageInputs = [...document.querySelectorAll('input[name="interface-language"]')];
+    const updateNext = () => { next.disabled = !consent.checked || !languageInputs.some((input) => input.checked); };
+    languageInputs.forEach((input) => input.addEventListener("change", () => {
+      localStorage.setItem(LANGUAGE_KEY, input.value);
+      localStorage.setItem(LANGUAGE_CHOSEN_KEY, "true");
+      state.language = input.value;
+      saveState();
+      location.reload();
+    }));
+    consent.addEventListener("change", updateNext);
+    next.addEventListener("click", () => {
+      state.language = document.querySelector('input[name="interface-language"]:checked').value;
+      localStorage.setItem(LANGUAGE_KEY, state.language);
+      state.screen = "profile";
+      saveState();
+      render();
+    });
+    updateNext();
   }
 
   function renderProfile() {
@@ -173,19 +209,19 @@
     radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = false; }));
     button.addEventListener("click", async () => {
       const role = document.querySelector('input[name="role"]:checked').value;
-      const interfaceLanguage = localStorage.getItem("pitch-language") || state.language;
+      const selectedLanguage = interfaceLanguage();
       button.disabled = true;
       button.textContent = "正在建立匿名體驗…";
       try {
         const created = await apiRequest("/api/participants", {
           method: "POST",
-          body: JSON.stringify({ role, interfaceLanguage, consentedAt: now() }),
+          body: JSON.stringify({ role, interfaceLanguage: selectedLanguage, consentedAt: now() }),
         });
         state.participant = {
           participantId: created.participant_id,
           shortCode: created.short_code,
           sessionToken: created.sessionToken,
-          role, consentedAt: now(), createdAt: now(), interfaceLanguage,
+          role, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
         };
       } catch (error) {
         if (!isLocalPreview()) {
@@ -196,7 +232,7 @@
         }
         state.participant = {
           participantId: uuid(), shortCode: shortCode(), sessionToken: "local-preview",
-          condition: pickCondition(), role, consentedAt: now(), createdAt: now(), interfaceLanguage,
+          condition: pickCondition(), role, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
         };
         showToast("本機預覽：資料未寫入伺服器");
       }
@@ -267,61 +303,32 @@
     update();
   }
 
-  function makeResult(round, problem, solution) {
-    const total = totalLength(problem, solution);
-    const lengthFit = Math.max(0, 12 - Math.round(Math.abs(105 - total) / 12));
-    const base = round === 1 ? 61 : 72;
-    const hasReason = /因為|因为|because/i.test(problem);
-    const hasMethod = /透過|通过|through|using/i.test(solution);
-    const score = Math.min(94, base + lengthFit + (hasReason ? 2 : 0) + (hasMethod ? 2 : 0));
-    const clarity = Math.min(95, score + 3);
-    const relevance = Math.min(94, score - 2);
-    const feasibility = Math.min(92, score - 5);
-
-    const feedbackByCondition = {
-      directive: {
-        strength: "你已經把問題對象和解決方向連在一起，讀者能快速理解 idea 的核心。",
-        focus: round === 1 ? "下一版請加入一個具體使用情境，並用一句話說明你的方案比現有做法好在哪裡。" : "新版加入了更明確的情境，論點更集中。再補一個可量度成果，pitch 會更完整。",
-      },
-      supportive: {
-        strength: "這是一個有潛力的起點：你留意到真實需要，也提出了能讓人想像的方向。",
-        focus: round === 1 ? "你可以再向前一步：挑選最重要的一位使用者，讓他們的需要成為整個故事的主線。" : "你成功令故事更聚焦，也更容易讓人產生共鳴。下一步可以大膽說出你期待的影響。",
-      },
-      question_led: {
-        strength: "你的 problem 和 solution 已有清楚連結，也留下了值得繼續探索的空間。",
-        focus: round === 1 ? "誰最需要這個方案？他們何時會使用？如果只能證明一項成效，你最希望是哪一項？" : "這一版回答了更多「誰」和「如何」。你的成效要用什麼方式證明，才最有說服力？",
-      },
-    };
-    return { score, rubric: { clarity, relevance, feasibility }, feedback: feedbackByCondition[state.participant.condition] };
-  }
-
   async function submitPitch() {
     const round = state.draft.round;
     state.screen = "loading";
     saveState();
     render();
     try {
-      let result;
-      try {
-        const serverResult = await apiRequest("/api/submissions", {
-          method: "POST",
-          body: JSON.stringify({
-            round, problemText: state.draft.problem, solutionText: state.draft.solution,
-            startedAt: state.draft.startedAt,
-            interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
-          }),
-        });
-        result = {
-          submissionId: serverResult.submission_id,
-          score: serverResult.score,
-          rubric: { clarity: serverResult.clarity, relevance: serverResult.relevance, feasibility: serverResult.feasibility },
-          feedback: { strength: serverResult.feedback_strength, focus: serverResult.feedback_focus },
-          rubricVersion: "prototype-rubric-v2", promptVersion: "hardcoded-server-v2", modelName: "prototype-no-ai",
-        };
-      } catch (error) {
-        if (!isLocalPreview()) throw error;
-        result = { submissionId: uuid(), ...makeResult(round, state.draft.problem, state.draft.solution), rubricVersion: "prototype-rubric-v1", promptVersion: "local-fallback-v1", modelName: "prototype-no-ai" };
+      const serverResult = await apiRequest("/api/submissions", {
+        method: "POST",
+        body: JSON.stringify({
+          round, problemText: state.draft.problem, solutionText: state.draft.solution,
+          startedAt: state.draft.startedAt,
+          interfaceLanguage: interfaceLanguage(),
+        }),
+      });
+      if (serverResult.evaluation_status && serverResult.evaluation_status !== "completed") {
+        throw new Error(serverResult.message || "AI 正在評估，請稍後再試。");
       }
+      const result = {
+        submissionId: serverResult.submission_id,
+        score: serverResult.score,
+        rubric: { clarity: serverResult.clarity, relevance: serverResult.relevance, feasibility: serverResult.feasibility },
+        feedback: { strength: serverResult.feedback_strength, focus: serverResult.feedback_focus },
+        rubricVersion: serverResult.rubric_version || "info-day-rubric-v1",
+        promptVersion: serverResult.prompt_version || "pitch-ai-v1",
+        modelName: serverResult.model_name || "openai",
+      };
       state.submissions.push({
         ...result, participantId: state.participant.participantId, round,
         problemText: state.draft.problem.trim(), solutionText: state.draft.solution.trim(),
@@ -553,13 +560,13 @@
       submissions: state.submissions,
       draft: state.draft,
       round2Decision: state.round2Decision,
-      interfaceLanguage: localStorage.getItem("pitch-language") || state.language,
+      interfaceLanguage: interfaceLanguage(),
     };
   }
 
   function formatRecordDate(value) {
     if (!value) return "—";
-    return new Date(value).toLocaleString(localStorage.getItem("pitch-language") || state.language);
+    return new Date(value).toLocaleString(interfaceLanguage());
   }
 
   function submissionRecord(item) {

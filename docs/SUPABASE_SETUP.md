@@ -10,6 +10,16 @@ Create a Supabase project in a region close to the Vercel Functions region. Open
 
 Run it once. It creates the tables, indexes, balanced-randomization function, rate-limit function, safe leaderboard view and admin export view.
 
+Then run:
+
+`supabase/migrations/002_ai_evaluation.sql`
+
+If `002_ai_evaluation.sql` was run before the ambiguity fix was added, also run:
+
+`supabase/migrations/003_fix_start_submission_ambiguity.sql`
+
+This adds the AI evaluation lifecycle, retry metadata, token/latency records, and replaces the hardcoded scoring RPC. Run migrations in filename order.
+
 ## 2. Collect the server credentials
 
 From the Supabase project's **Connect** dialog, copy:
@@ -30,10 +40,26 @@ In Vercel → project → Settings → Environment Variables, add these to Produ
 | `ADMIN_EXPORT_TOKEN` | A new long random password (32+ characters) |
 | `APP_ORIGIN` | `https://info-day-rct.vercel.app` |
 | `IP_HASH_SALT` | Another new random value (32+ characters) |
+| `OPENAI_API_KEY` | OpenAI project API key; server-side only |
+| `OPENAI_MODEL` | `gpt-6-sol` initially; evaluate before changing |
 
 Generate the two random values locally with `openssl rand -base64 32`. Do not reuse either value.
 
 Environment-variable changes apply only to new deployments, so redeploy after saving them.
+
+## Local AI test before deployment
+
+Copy the same variable names into `.env.local`. It may point to the production Supabase project while the database is empty, but every local test submission will be real production data. Never commit `.env.local`.
+
+```bash
+npm install
+npm run check
+npm run dev
+```
+
+Open `http://localhost:3000` in a private browser window. The included local server runs both the static interface and the server-side API endpoint.
+
+For each language, submit a pitch and confirm in Supabase that `evaluation_status` is `completed`, the score and feedback fields are populated, and `model_name`, response IDs, token counts, and latency are recorded. A failed call stays as one `failed` row and can be retried; the unique participant/round constraint prevents duplicate submissions.
 
 ## 4. Verify before the event
 

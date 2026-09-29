@@ -5,7 +5,15 @@
   const supported = ["zh-Hans", "en", "zh-Hant"];
   const browserLanguage = navigator.language || "zh-CN";
   const detected = browserLanguage.startsWith("en") ? "en" : browserLanguage.includes("TW") || browserLanguage.includes("HK") || browserLanguage.includes("Hant") ? "zh-Hant" : "zh-Hans";
-  const language = supported.includes(localStorage.getItem(LANGUAGE_KEY)) ? localStorage.getItem(LANGUAGE_KEY) : detected;
+  let sessionLanguage = null;
+  try {
+    const session = JSON.parse(localStorage.getItem("info-day-pitch-lab-v2"));
+    sessionLanguage = session?.participant?.interfaceLanguage || (session?.screen && session.screen !== "welcome" ? session.language : null);
+  } catch (_) {
+    sessionLanguage = null;
+  }
+  const storedLanguage = localStorage.getItem(LANGUAGE_KEY);
+  const language = supported.includes(sessionLanguage) ? sessionLanguage : supported.includes(storedLanguage) ? storedLanguage : detected;
   localStorage.setItem(LANGUAGE_KEY, language);
   document.documentElement.lang = language;
 
@@ -14,6 +22,9 @@
     "參加者識別碼": ["参与者识别码", "Participant code"],
     "語言": ["语言", "Language"],
     "選擇語言": ["选择语言", "Choose language"],
+    "選擇你的體驗語言": ["选择你的体验语言", "Choose your experience language"],
+    "AI 回饋將使用你選擇的語言": ["AI 反馈将使用你选择的语言", "AI feedback will use your selected language"],
+    "開始後不能更改語言": ["开始后不能更改语言", "Language cannot be changed after you start"],
     "本機資料": ["本机数据", "Local data"],
     "我的提交記錄": ["我的提交记录", "My submission record"],
     "關閉": ["关闭", "Close"],
@@ -181,12 +192,6 @@
   });
 
   document.addEventListener("DOMContentLoaded", () => {
-    const select = document.querySelector("#language-select");
-    select.value = language;
-    select.addEventListener("change", () => {
-      localStorage.setItem(LANGUAGE_KEY, select.value);
-      location.reload();
-    });
     translateNode(document.body);
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   });

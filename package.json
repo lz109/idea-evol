@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check i18n.js && node --check admin.js && node --check api/_lib.js"
+    "check": "node --check app.js && node --check i18n.js && node --check admin.js && node --check api/_lib.js && node --check api/_ai.js && node --check api/submissions.js && node --check scripts/dev-server.js",
+    "dev": "node --env-file=.env.local scripts/dev-server.js"
+  },
+  "dependencies": {
+    "openai": "^7.23.0",
+    "undici": "^7.29.1"
   }
 }
