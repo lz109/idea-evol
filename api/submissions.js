@@ -8,10 +8,9 @@ export default async function handler(request, response) {
     await rateLimit(request, "submit_pitch", 12, 3600);
     const auth = participantAuth(request);
     const round = Number(request.body?.round);
-    const problem = cleanText(request.body?.problemText, 1000);
-    const solution = cleanText(request.body?.solutionText, 1000);
-    if (![1, 2].includes(round) || !problem || !solution) {
-      const error = new Error("Round, problem and solution are required");
+    const pitch = cleanText(request.body?.pitchText, 1000);
+    if (![1, 2].includes(round) || !pitch) {
+      const error = new Error("Round and pitch are required");
       error.status = 400;
       throw error;
     }
@@ -19,8 +18,10 @@ export default async function handler(request, response) {
       p_participant_id: auth.participantId,
       p_session_token_hash: auth.tokenHash,
       p_round: round,
-      p_problem_text: problem,
-      p_solution_text: solution,
+      // Keep both legacy columns populated so existing database functions and
+      // previously collected split-field records remain compatible.
+      p_problem_text: pitch,
+      p_solution_text: pitch,
       p_started_at: request.body?.startedAt || null,
       // Submission language is fixed by the participant record created at the start.
       // Passing null makes the database use participants.interface_language instead
@@ -42,8 +43,7 @@ export default async function handler(request, response) {
     try {
       const evaluation = await evaluatePitch({
         round,
-        problem: reserved.problem_text,
-        solution: reserved.solution_text,
+        pitch: reserved.problem_text,
         language: reserved.interface_language,
         condition: reserved.participant_condition,
       });

@@ -18,7 +18,15 @@ If `002_ai_evaluation.sql` was run before the ambiguity fix was added, also run:
 
 `supabase/migrations/003_fix_start_submission_ambiguity.sql`
 
-This adds the AI evaluation lifecycle, retry metadata, token/latency records, and replaces the hardcoded scoring RPC. Run migrations in filename order.
+To enable expandable full pitches in the anonymous leaderboard, run:
+
+`supabase/migrations/004_expand_leaderboard_pitches.sql`
+
+Then run:
+
+`supabase/migrations/005_unified_pitch.sql`
+
+This adds the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, and a canonical single-field pitch while retaining compatibility with earlier split problem/solution records. Run migrations in filename order.
 
 ## 2. Collect the server credentials
 

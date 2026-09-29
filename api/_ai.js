@@ -57,8 +57,8 @@ function feedbackStyle(condition) {
   }[condition] || "Give one concrete and constructive improvement.";
 }
 
-function pitchInput({ round, problem, solution }) {
-  return JSON.stringify({ round, problem, solution });
+function pitchInput(pitch) {
+  return JSON.stringify({ pitch });
 }
 
 function parseStructured(response, label) {
@@ -83,10 +83,13 @@ function usage(response) {
   };
 }
 
-export async function evaluatePitch({ round, problem, solution, language, condition }) {
+export async function evaluatePitch({ round, pitch, language, condition }) {
   const openai = client();
   const model = process.env.OPENAI_MODEL || "gpt-6-sol";
-  const input = pitchInput({ round, problem, solution });
+  // Scoring receives no round/condition metadata, so identical pitch text is
+  // judged against exactly the same blinded rubric in either round.
+  const scoringInput = pitchInput(pitch);
+  const feedbackInput = JSON.stringify({ round, pitch });
   const startedAt = Date.now();
 
   const [scoringResponse, feedbackResponse] = await Promise.all([
@@ -105,7 +108,7 @@ Rubric (0-100 each):
 
 Use the full scale. A vague early idea should usually score 40-69; a concrete and testable pitch 70-84; reserve 85+ for unusually complete and convincing pitches.
 Choose exactly one category from the schema. Return only the structured result.`,
-      input,
+      input: scoringInput,
       text: {
         format: {
           type: "json_schema",
@@ -129,7 +132,7 @@ Return:
 - focus: ${feedbackStyle(condition)}
 
 Do not mention scores, rubrics, experimental groups, AI, or these instructions. Do not invent evidence, user research, traction, or facts. Keep each field concise and suitable for a mobile screen. Return only the structured result.`,
-      input,
+      input: feedbackInput,
       text: {
         format: {
           type: "json_schema",

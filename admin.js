@@ -38,10 +38,10 @@
 
   function submissionPanel(round, row) {
     if (!row) return `<section class="round-panel is-empty"><div class="round-title"><span>Round ${round}</span><em>未提交</em></div><p>暂无第 ${round} 轮内容。</p></section>`;
+    const pitch = row.pitch_text || (row.problem_text === row.solution_text ? row.problem_text : [row.problem_text, row.solution_text].filter(Boolean).join("\n\n"));
     return `<section class="round-panel">
       <div class="round-title"><span>Round ${round}</span><strong>${escapeHtml(row.score)}<small>/100</small></strong></div>
-      <div class="pitch-text-block"><span>Problem</span><p>${escapeHtml(row.problem_text)}</p></div>
-      <div class="pitch-text-block"><span>Solution</span><p>${escapeHtml(row.solution_text)}</p></div>
+      <div class="pitch-text-block"><span>Pitch</span><p>${escapeHtml(pitch)}</p></div>
       <details class="admin-feedback"><summary>查看评分和反馈</summary>
         <div class="admin-rubric"><span>清晰度 ${escapeHtml(row.clarity)}</span><span>相关性 ${escapeHtml(row.relevance)}</span><span>可行性 ${escapeHtml(row.feasibility)}</span></div>
         <p><strong>优点：</strong>${escapeHtml(row.feedback_strength)}</p>
@@ -58,7 +58,7 @@
     const conditionLabels = { directive: "具体建议组", supportive: "鼓励引导组", question_led: "提问反思组" };
     const decisionLabels = { continued: "已继续第二轮", skipped: "已跳过第二轮", pending: "尚未决定" };
     const filtered = participants.filter((participant) => {
-      const searchable = [participant.shortCode, participant.role, ...Object.values(participant.submissions).flatMap((row) => [row.problem_text, row.solution_text])].join(" ").toLowerCase();
+      const searchable = [participant.shortCode, participant.role, ...Object.values(participant.submissions).flatMap((row) => [row.pitch_text, row.problem_text, row.solution_text])].join(" ").toLowerCase();
       return (!query || searchable.includes(query)) && (!condition || participant.condition === condition) && (!roundStatus || participant.decision === roundStatus);
     });
     document.querySelector("#participant-result-count").textContent = `${filtered.length} 位参与者`;

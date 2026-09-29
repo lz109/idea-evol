@@ -25,6 +25,17 @@
     "選擇你的體驗語言": ["选择你的体验语言", "Choose your experience language"],
     "AI 回饋將使用你選擇的語言": ["AI 反馈将使用你选择的语言", "AI feedback will use your selected language"],
     "開始後不能更改語言": ["开始后不能更改语言", "Language cannot be changed after you start"],
+    "瀏覽 I-School 官網": ["浏览 I-School 官网", "Visit the I-School website"],
+    "你的 idea，": ["你的 idea，", "Your idea deserves"],
+    "值得被": ["值得被", "to become "],
+    "實現": ["实现", "real"],
+    "很多 I-School 新生帶著自己的 startup idea 和 project 走進校園。我們希望陪你在四年中把模糊的靈感，逐步變成能創造真實影響的方案。": ["许多 I-School 新生带着自己的 startup idea 和 project 走进校园。我们希望陪你在四年中把模糊的灵感，逐步变成能创造真实影响的方案。", "Many I-School freshmen arrive with startup ideas and projects of their own. Over four years, we hope to help you turn an early spark into something that creates real impact."],
+    "讓別人看見你的想法": ["让别人看见你的想法", "Make your idea visible"],
+    "Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。": ["Pitch 帮助你说清楚：真正的问题是什么、你的方案为何值得尝试。", "A pitch helps you explain the real problem and why your solution deserves to be tried."],
+    "從 idea 到 impact": ["从 idea 到 impact", "From idea to impact"],
+    "透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。": ["通过跨学科、项目制和动手实践，在四年中持续 ideate、refine、prototype 和 pitch。", "Through interdisciplinary, project-based, hands-on learning, keep ideating, refining, prototyping and pitching across four years."],
+    "挑戰 75 分，贏取獎品": ["挑战 75 分，赢取奖品", "Score 75 to win a prize"],
+    "提交約 100 字的 pitch，取得 AI 回饋，再用第二次機會提升分數。達到 75 分後，向現場工作人員展示結果即可領獎。": ["提交约 100 字的 pitch，获得 AI 反馈，再用第二次机会提高分数。达到 75 分后，向现场工作人员展示结果即可领奖。", "Submit a pitch of about 100 words, get AI feedback, and use a second attempt to improve. Score 75 or above and show your result to staff to claim a prize."],
     "本機資料": ["本机数据", "Local data"],
     "我的提交記錄": ["我的提交记录", "My submission record"],
     "關閉": ["关闭", "Close"],
@@ -47,9 +58,14 @@
     "只需一題，不需要姓名或電郵。": ["只需回答一题，无需姓名或邮箱。", "Just one question—no name or email needed."],
     "你的身份": ["你的身份", "Your role"],
     "必填": ["必填", "Required"],
-    "中學生": ["中学生", "Secondary student"],
-    "大學生": ["大学生", "University student"],
+    "高中生": ["高中生", "High school student"],
+    "本科生": ["本科生", "Undergraduate student"],
+    "研究生": ["研究生", "Postgraduate student"],
     "家長": ["家长", "Parent"],
+    "教師／教育工作者": ["教师／教育工作者", "Teacher / educator"],
+    "創業者": ["创业者", "Founder / entrepreneur"],
+    "業界人士": ["业界人士", "Industry professional"],
+    "港大校友": ["港大校友", "HKU graduate"],
     "其他訪客": ["其他访客", "Other visitor"],
     "建立匿名體驗": ["创建匿名体验", "Create anonymous session"],
     "正在建立匿名體驗…": ["正在创建匿名体验…", "Creating anonymous session…"],
@@ -63,6 +79,12 @@
     "已為你保留初稿。根據回饋，修改最重要的地方。": ["已为你保留初稿。根据反馈，修改最重要的地方。", "Your first draft is ready. Use the feedback to improve what matters most."],
     "用簡單直接的方式，說清楚你看見的問題和解法。": ["用简单直接的方式，说清楚你发现的问题和解决方案。", "Explain the problem you see and your solution in a simple, direct way."],
     "試著想像：誰正在面對這個問題？為什麼現有方法還不夠好？": ["试着想象：谁正在面对这个问题？为什么现有方法还不够好？", "Consider: Who faces this problem, and why are current solutions not good enough?"],
+    "先 identify 一個真實問題：誰受影響、為什麼值得解決；再寫出你的 solution、如何運作，以及會帶來什麼改變。": ["先 identify 一个真实问题：谁受影响、为什么值得解决；再写出你的 solution、如何运作，以及会带来什么改变。", "First identify a real problem: who it affects and why it matters. Then explain your solution, how it works and what it will change."],
+    "約 100 字": ["约 100 字", "About 100 words"],
+    "例：校園活動很多，但同學很難及時找到真正感興趣的活動。我想建立一個根據興趣推薦活動、並在截止前提醒的校園平台……": ["例：校园活动很多，但同学很难及时找到真正感兴趣的活动。我想创建一个根据兴趣推荐活动、并在截止前提醒的校园平台……", "Example: There are many campus events, but students struggle to find relevant ones in time. I want to build a platform that recommends events by interest and sends timely reminders…"],
+    "先說問題，再說 solution": ["先说问题，再说 solution", "Start with the problem, then explain your solution"],
+    "建議長度：80–120 字": ["建议长度：80–120 字", "Suggested length: 80–120 words"],
+    "內容清楚比剛好 100 字更重要": ["内容清楚比刚好 100 字更重要", "Clarity matters more than hitting exactly 100 words"],
     "發生了什麼問題？": ["发生了什么问题？", "What is the problem?"],
     "例：校園活動很多，但同學很難及時找到真正感興趣的活動……": ["例：校园活动很多，但同学很难及时找到真正感兴趣的活动……", "Example: There are many campus events, but students struggle to find the ones that interest them in time…"],
     "具體描述對象和情境": ["具体描述对象和情境", "Describe the audience and context"],
@@ -79,6 +101,10 @@
     "好開始": ["好的开始", "A good start"],
     "你的第二版已完成評估。": ["你的第二版已完成评估。", "Your second version has been evaluated."],
     "保留核心，再讓內容更具體。": ["保留核心，再让内容更具体。", "Keep the core idea and make the details more concrete."],
+    "🎁 你已達到獎品門檻！": ["🎁 你已达到奖品门槛！", "🎁 You unlocked a prize!"],
+    "向現場工作人員展示這個結果即可領獎。": ["向现场工作人员展示这个结果即可领奖。", "Show this result to an event staff member to claim it."],
+    "挑戰完成，謝謝你把 idea 說出來。": ["挑战完成，感谢你分享 idea。", "Challenge complete—thank you for sharing your idea."],
+    "參考 AI 回饋，第二輪還有一次提升機會。": ["参考 AI 反馈，第二轮还有一次提高分数的机会。", "Use the AI feedback—Round 2 gives you one more chance to improve."],
     "評分細項": ["评分细项", "Scoring details"],
     "清晰度": ["清晰度", "Clarity"],
     "相關性": ["相关性", "Relevance"],
@@ -92,9 +118,8 @@
     "修改我的 pitch": ["修改我的 pitch", "Revise my pitch"],
     "修改並提交第二輪": ["修改并提交第二轮", "Revise and submit Round 2"],
     "跳過第二輪，完成體驗": ["跳过第二轮，完成体验", "Skip Round 2 and finish"],
-    "第一輪排行榜": ["第一轮排行榜", "Round 1 leaderboard"],
     "看看高分 pitch": ["看看高分 pitch", "Explore top pitches"],
-    "排行榜使用匿名暱稱，只展示 pitch 摘要。": ["排行榜使用匿名昵称，只展示 pitch 摘要。", "The leaderboard uses anonymous aliases and shows pitch summaries only."],
+    "排行榜使用匿名編號。點擊一個 pitch 查看完整內容。": ["排行榜使用匿名编号。点击一个 pitch 查看完整内容。", "The leaderboard uses anonymous codes. Tap a pitch to view it in full."],
     "正在載入即時排行榜…": ["正在加载实时排行榜…", "Loading live leaderboard…"],
     "成為第一位上榜者！": ["成为第一位上榜者！", "Be the first on the leaderboard!"],
     "即時排行榜暫時無法更新": ["实时排行榜暂时无法更新", "The live leaderboard is temporarily unavailable"],
@@ -163,6 +188,10 @@
     if (/^[+-]?\d+ 分$/.test(value)) return language === "en" ? value.replace(" 分", " points") : value;
     if (/^\d+ 份 idea$/.test(value)) return language === "en" ? value.replace(" 份 idea", " ideas") : value;
     if (/^你 · /.test(value)) return language === "en" ? value.replace("你 · ", "You · ") : value;
+    if (/^距離獎品還差 \d+ 分$/.test(value)) {
+      const n = value.match(/\d+/)[0];
+      return language === "en" ? `${n} points away from a prize` : `距离奖品还差 ${n} 分`;
+    }
     return t(value);
   }
 

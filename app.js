@@ -26,7 +26,7 @@
       schemaVersion: 2,
       participant: null,
       submissions: [],
-      draft: { round: 1, problem: "", solution: "", startedAt: null },
+      draft: { round: 1, pitch: "", startedAt: null },
       screen: "welcome",
       language: localStorage.getItem("pitch-language") || "zh-Hans",
       round2Decision: null,
@@ -38,6 +38,11 @@
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (saved && saved.schemaVersion === 2) {
         saved.language = saved.participant?.interfaceLanguage || saved.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
+        if (!saved.draft?.pitch) {
+          const draftParts = [saved.draft?.problem, saved.draft?.solution].filter(Boolean);
+          const legacyPitch = draftParts.length === 2 && draftParts[0] === draftParts[1] ? draftParts[0] : draftParts.join("\n\n");
+          saved.draft = { ...saved.draft, pitch: legacyPitch };
+        }
         localStorage.setItem(LANGUAGE_KEY, saved.language);
         if (saved.screen === "loading") saved.screen = "compose";
         return saved;
@@ -81,7 +86,12 @@
     }
     return Array.from(clean).length;
   }
-  function totalLength(problem, solution) { return textLength(problem) + textLength(solution); }
+  function submissionPitch(item) {
+    if (!item) return "";
+    if (item.pitchText) return item.pitchText;
+    if (item.problemText && item.problemText === item.solutionText) return item.problemText;
+    return [item.problemText, item.solutionText].filter(Boolean).join("\n\n");
+  }
   function escapeHtml(value) {
     return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
   }
@@ -132,16 +142,14 @@
     app.innerHTML = `
       <section class="screen">
         <div class="hero">
-          <p class="eyebrow">Info Day · 5 minute experience</p>
-          <h1>把一個想法，<br>變得更<span class="accent-underline">有說服力</span>。</h1>
-          <p class="lead">寫下你的 Problem 和 Solution，獲得即時 AI 回饋，再用一次機會讓 pitch 升級。</p>
+          <div class="welcome-kicker">
+            <p class="eyebrow">Welcome to HKU I-School</p>
+            <a class="ischool-link" href="https://i-school.hku.hk/" target="_blank" rel="noopener noreferrer">瀏覽 I-School 官網 <span aria-hidden="true">↗</span></a>
+          </div>
+          <h1>你的 idea，<br>值得被<span class="accent-underline">實現</span>。</h1>
+          <p class="lead">很多 I-School 新生帶著自己的 startup idea 和 project 走進校園。我們希望陪你在四年中把模糊的靈感，逐步變成能創造真實影響的方案。</p>
         </div>
-        <div class="feature-strip" aria-label="體驗流程">
-          <div class="feature"><strong>01</strong><span>寫下想法</span></div>
-          <div class="feature"><strong>02</strong><span>獲得回饋</span></div>
-          <div class="feature"><strong>03</strong><span>再次挑戰</span></div>
-        </div>
-        <div class="card">
+        <div class="card language-card">
           <div class="language-step">
             <div class="language-step-head">
               <strong>選擇你的體驗語言</strong>
@@ -154,6 +162,13 @@
             </div>
             <p class="language-lock-note">開始後不能更改語言</p>
           </div>
+        </div>
+        <div class="game-intro-grid">
+          <article class="game-intro-card"><span>01 · Why pitch?</span><h3>讓別人看見你的想法</h3><p>Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。</p></article>
+          <article class="game-intro-card"><span>02 · Our vision</span><h3>從 idea 到 impact</h3><p>透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。</p></article>
+          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交約 100 字的 pitch，取得 AI 回饋，再用第二次機會提升分數。達到 75 分後，向現場工作人員展示結果即可領獎。</p></article>
+        </div>
+        <div class="card">
           <label class="consent-row">
             <input id="consent" type="checkbox" />
             <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
@@ -197,8 +212,8 @@
         <div class="field">
           <div class="field-label"><span>你的身份</span><span class="field-hint">必填</span></div>
           <div class="choice-grid">
-            ${["中學生", "大學生", "家長", "其他訪客"].map((role, i) => `
-              <label class="choice"><input type="radio" name="role" value="${role}" ${i === 0 ? "" : ""}><span>${role}</span></label>`).join("")}
+            ${["高中生", "本科生", "研究生", "家長", "教師／教育工作者", "創業者", "業界人士", "港大校友", "其他訪客"].map((role) => `
+              <label class="choice"><input type="radio" name="role" value="${role}"><span>${role}</span></label>`).join("")}
           </div>
         </div>
         <div class="sticky-action"><button id="create-session" class="button" type="button" disabled>建立匿名體驗 <span aria-hidden="true">→</span></button></div>
@@ -263,42 +278,28 @@
           <h2>${isSecond ? "讓你的 pitch 更進一步。" : "你的 idea 是什麼？"}</h2>
           <p class="lead">${isSecond ? "已為你保留初稿。根據回饋，修改最重要的地方。" : "用簡單直接的方式，說清楚你看見的問題和解法。"}</p>
         </div>
-        ${isSecond ? draftSummary() : `<div class="prompt-card">試著想像：誰正在面對這個問題？為什麼現有方法還不夠好？</div>`}
-        <div class="form-pair">
-          <div class="field">
-            <label class="field-label" for="problem"><span>Problem</span><span class="field-hint">發生了什麼問題？</span></label>
-            <textarea id="problem" maxlength="220" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動……">${escapeHtml(state.draft.problem)}</textarea>
-            <div class="counter-row"><span>具體描述對象和情境</span><span id="problem-count">0</span></div>
-          </div>
-          <div class="field">
-            <label class="field-label" for="solution"><span>Solution</span><span class="field-hint">你會如何解決？</span></label>
-            <textarea id="solution" maxlength="220" placeholder="例：建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.solution)}</textarea>
-            <div class="counter-row"><span>說明做法和帶來的改變</span><span id="solution-count">0</span></div>
-          </div>
+        ${isSecond ? draftSummary() : `<div class="prompt-card">先 identify 一個真實問題：誰受影響、為什麼值得解決；再寫出你的 solution、如何運作，以及會帶來什麼改變。</div>`}
+        <div class="field">
+          <label class="field-label" for="pitch"><span>Your pitch</span><span class="field-hint">約 100 字</span></label>
+          <textarea id="pitch" class="pitch-textarea" maxlength="1000" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動。我想建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.pitch || "")}</textarea>
+          <div class="counter-row"><span>先說問題，再說 solution</span><span id="pitch-count" class="count">0 字</span></div>
         </div>
-        <div class="counter-row"><span>建議總長度：80–120 字</span><span id="total-count" class="count">共 0 字</span></div>
+        <div class="counter-row"><span>建議長度：80–120 字</span><span>內容清楚比剛好 100 字更重要</span></div>
         <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>提交第 ${round} 輪 <span aria-hidden="true">↗</span></button></div>
       </section>`;
 
-    const problem = document.querySelector("#problem");
-    const solution = document.querySelector("#solution");
+    const pitch = document.querySelector("#pitch");
     const submit = document.querySelector("#submit-pitch");
     const update = () => {
-      state.draft.problem = problem.value;
-      state.draft.solution = solution.value;
-      const pCount = textLength(problem.value);
-      const sCount = textLength(solution.value);
-      const total = pCount + sCount;
-      document.querySelector("#problem-count").textContent = `${pCount} 字`;
-      document.querySelector("#solution-count").textContent = `${sCount} 字`;
-      const totalNode = document.querySelector("#total-count");
-      totalNode.textContent = `共 ${total} 字`;
-      totalNode.className = `count ${total >= 80 && total <= 120 ? "good" : total > 160 ? "over" : ""}`;
-      submit.disabled = pCount < 1 || sCount < 1;
+      state.draft.pitch = pitch.value;
+      const count = textLength(pitch.value);
+      const countNode = document.querySelector("#pitch-count");
+      countNode.textContent = `${count} 字`;
+      countNode.className = `count ${count >= 80 && count <= 120 ? "good" : count > 160 ? "over" : ""}`;
+      submit.disabled = count < 1;
       saveState();
     };
-    problem.addEventListener("input", update);
-    solution.addEventListener("input", update);
+    pitch.addEventListener("input", update);
     submit.addEventListener("click", submitPitch);
     update();
   }
@@ -312,7 +313,7 @@
       const serverResult = await apiRequest("/api/submissions", {
         method: "POST",
         body: JSON.stringify({
-          round, problemText: state.draft.problem, solutionText: state.draft.solution,
+          round, pitchText: state.draft.pitch,
           startedAt: state.draft.startedAt,
           interfaceLanguage: interfaceLanguage(),
         }),
@@ -331,7 +332,7 @@
       };
       state.submissions.push({
         ...result, participantId: state.participant.participantId, round,
-        problemText: state.draft.problem.trim(), solutionText: state.draft.solution.trim(),
+        pitchText: state.draft.pitch.trim(),
         startedAt: state.draft.startedAt, submittedAt: now(), feedbackShownAt: now(),
       });
       state.screen = "feedback";
@@ -361,32 +362,42 @@
     return "創新服務";
   }
 
-  function pitchPreview(problem) {
-    const clean = problem.trim().replace(/\s+/g, " ");
+  function pitchPreview(pitch) {
+    const clean = pitch.trim().replace(/\s+/g, " ");
     return Array.from(clean).slice(0, 30).join("") + (Array.from(clean).length > 30 ? "…" : "");
   }
 
   function renderLeaderboard(item) {
     return `
-      <section class="leaderboard" aria-label="第一輪排行榜">
-        <div class="leaderboard-head">
+      <details class="leaderboard" open>
+        <summary class="leaderboard-head">
           <div><p class="eyebrow">Live leaderboard</p><h3>看看高分 pitch</h3></div>
-          <span id="leaderboard-count" class="leaderboard-count">—</span>
+          <div class="leaderboard-head-meta">
+            <span id="leaderboard-count" class="leaderboard-count">—</span>
+            <span class="leaderboard-chevron" aria-hidden="true">⌄</span>
+          </div>
+        </summary>
+        <div class="leaderboard-content">
+          <p class="leaderboard-note">排行榜使用匿名編號。點擊一個 pitch 查看完整內容。</p>
+          <ol id="leaderboard-list" class="leaderboard-list"><li class="leaderboard-loading">正在載入即時排行榜…</li></ol>
         </div>
-        <p class="leaderboard-note">排行榜使用匿名暱稱，只展示 pitch 摘要。</p>
-        <ol id="leaderboard-list" class="leaderboard-list"><li class="leaderboard-loading">正在載入即時排行榜…</li></ol>
-      </section>`;
+      </details>`;
   }
 
   function leaderboardRows(rows) {
     return rows.map((entry, index) => `
       <li class="leaderboard-row ${entry.current ? "is-current" : ""}">
-        <span class="rank">${index + 1}</span>
-        <div class="leaderboard-pitch">
-          <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
-          <p>${escapeHtml(entry.pitch)}</p>
-        </div>
-        <strong class="leaderboard-score">${entry.score}</strong>
+        <details class="leaderboard-entry">
+          <summary>
+            <span class="rank">${index + 1}</span>
+            <div class="leaderboard-pitch">
+              <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
+              <p>${escapeHtml(entry.pitch)}</p>
+            </div>
+            <strong class="leaderboard-score">${entry.score}<small>/100</small></strong>
+          </summary>
+          <div class="leaderboard-full-pitch"><div><span>Pitch</span><p>${escapeHtml(entry.fullPitch || entry.pitch)}</p></div></div>
+        </details>
       </li>`).join("");
   }
 
@@ -400,6 +411,7 @@
         identity: entry.short_code === state.participant.shortCode ? `你 · ${entry.short_code}` : entry.short_code,
         category: entry.category,
         pitch: entry.pitch_preview,
+        fullPitch: entry.pitch_text || (entry.problem_text === entry.solution_text ? entry.problem_text : [entry.problem_text, entry.solution_text].filter(Boolean).join("\n\n")),
         score: entry.score,
         current: entry.short_code === state.participant.shortCode,
       }));
@@ -408,8 +420,9 @@
     } catch (_) {
       const current = [{
         identity: `你 · ${state.participant.shortCode}`,
-        category: pitchCategory(`${item.problemText} ${item.solutionText}`),
-        pitch: pitchPreview(item.problemText), score: item.score, current: true,
+        category: pitchCategory(submissionPitch(item)),
+        pitch: pitchPreview(submissionPitch(item)), fullPitch: submissionPitch(item),
+        score: item.score, current: true,
       }];
       count.textContent = "1 份 idea";
       list.innerHTML = leaderboardRows(current);
@@ -428,6 +441,10 @@
           <div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div>
           <div class="score-copy"><h2>${item.score >= 85 ? "很有說服力" : item.score >= 75 ? "方向清楚" : "好開始"}</h2><p>${isFinal ? "你的第二版已完成評估。" : "保留核心，再讓內容更具體。"}</p></div>
         </div>
+        <div class="prize-status ${item.score >= 75 ? "is-earned" : ""}">
+          <strong>${item.score >= 75 ? "🎁 你已達到獎品門檻！" : `距離獎品還差 ${75 - item.score} 分`}</strong>
+          <span>${item.score >= 75 ? "向現場工作人員展示這個結果即可領獎。" : isFinal ? "挑戰完成，謝謝你把 idea 說出來。" : "參考 AI 回饋，第二輪還有一次提升機會。"}</span>
+        </div>
         <div class="rubric" aria-label="評分細項">
           ${rubricRow("清晰度", item.rubric.clarity)}
           ${rubricRow("相關性", item.rubric.relevance)}
@@ -435,13 +452,13 @@
         </div>
         <div class="feedback-card"><span class="tag">做得好的地方</span><h3>核心連結清楚</h3><p>${escapeHtml(item.feedback.strength)}</p></div>
         <div class="feedback-card"><span class="tag">下一步</span><h3>${isFinal ? "繼續打磨" : "讓內容更具體"}</h3><p>${escapeHtml(item.feedback.focus)}</p></div>
-        ${isFinal ? "" : renderLeaderboard(item)}
+        ${renderLeaderboard(item)}
         <div class="feedback-actions">
           <button id="feedback-next" class="button" type="button">${isFinal ? "查看兩輪結果" : "修改並提交第二輪"} <span aria-hidden="true">→</span></button>
           ${isFinal ? "" : `<button id="skip-round-two" class="button quiet" type="button">跳過第二輪，完成體驗</button>`}
         </div>
       </section>`;
-    if (!isFinal) loadLeaderboard(item);
+    loadLeaderboard(item);
     document.querySelector("#feedback-next").addEventListener("click", async () => {
       if (isFinal) {
         state.screen = "complete";
@@ -459,7 +476,7 @@
         }
         state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
         state.draft = {
-          round: 2, problem: item.problemText, solution: item.solutionText, startedAt: now(),
+          round: 2, pitch: submissionPitch(item), startedAt: now(),
         };
         state.screen = "compose";
       }
@@ -487,6 +504,7 @@
 
   function renderComplete() {
     const [first, second] = state.submissions;
+    const latest = second || first;
     const skipped = !second;
     const gain = second ? second.score - first.score : null;
     app.innerHTML = `
@@ -506,11 +524,13 @@
             <div class="compare-score final"><span>第二輪</span><strong>${second.score}</strong><span class="delta">${gain >= 0 ? "+" : ""}${gain} 分</span></div>
           </div>`}
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
+        ${renderLeaderboard(latest)}
         <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
           ${skipped ? `<button id="resume-round-two" class="button" type="button">返回填寫第二輪 <span aria-hidden="true">→</span></button>` : ""}
           <button id="view-record" class="button secondary record-button" type="button">查看我的資料記錄</button>
         </div>
       </section>`;
+    loadLeaderboard(latest);
     document.querySelector("#view-record").addEventListener("click", openDataDialog);
     document.querySelector("#resume-round-two")?.addEventListener("click", async () => {
       const button = document.querySelector("#resume-round-two");
@@ -527,8 +547,7 @@
       state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
       state.draft = {
         round: 2,
-        problem: first.problemText,
-        solution: first.solutionText,
+        pitch: submissionPitch(first),
         startedAt: now(),
       };
       state.screen = "compose";
@@ -573,8 +592,7 @@
     if (!item) return `<section class="record-round is-empty"><h3>尚未提交</h3></section>`;
     return `<section class="record-round">
       <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
-      <div class="record-field"><span>Problem</span><p>${escapeHtml(item.problemText)}</p></div>
-      <div class="record-field"><span>Solution</span><p>${escapeHtml(item.solutionText)}</p></div>
+      <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
       <div class="record-field"><span>AI feedback</span><p>${escapeHtml(item.feedback.strength)}</p><p>${escapeHtml(item.feedback.focus)}</p></div>
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
