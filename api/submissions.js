@@ -8,9 +8,19 @@ export default async function handler(request, response) {
     await rateLimit(request, "submit_pitch", 12, 3600);
     const auth = participantAuth(request);
     const round = Number(request.body?.round);
-    const pitch = cleanText(request.body?.pitchText, 1000);
+    const pitch = cleanText(request.body?.pitchText, 2000);
+    const language = cleanText(request.body?.interfaceLanguage, 12);
+    const normalized = pitch.trim().replace(/\s+/g, " ");
+    const length = language === "en"
+      ? (normalized.match(/[\p{Script=Han}]|[\p{L}\p{N}'-]+/gu) || []).length
+      : Array.from(normalized).length;
     if (![1, 2].includes(round) || !pitch) {
       const error = new Error("Round and pitch are required");
+      error.status = 400;
+      throw error;
+    }
+    if (length > 250) {
+      const error = new Error("Pitch must be 250 words or characters or fewer");
       error.status = 400;
       throw error;
     }

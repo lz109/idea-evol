@@ -153,7 +153,7 @@
           <div class="language-step">
             <div class="language-step-head">
               <strong>選擇你的體驗語言</strong>
-              <span>AI 回饋將使用你選擇的語言</span>
+              <span>Feedback 將使用你選擇的語言</span>
             </div>
             <div class="language-options" role="radiogroup" aria-label="選擇語言">
               <label class="language-option"><input type="radio" name="interface-language" value="zh-Hans" ${selectedLanguage === "zh-Hans" ? "checked" : ""}><span>简体中文</span></label>
@@ -162,11 +162,6 @@
             </div>
             <p class="language-lock-note">開始後不能更改語言</p>
           </div>
-        </div>
-        <div class="game-intro-grid">
-          <article class="game-intro-card"><span>01 · Why pitch?</span><h3>讓別人看見你的想法</h3><p>Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。</p></article>
-          <article class="game-intro-card"><span>02 · Our vision</span><h3>從 idea 到 impact</h3><p>透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。</p></article>
-          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交約 100 字的 pitch，取得 AI 回饋，再用第二次機會提升分數。達到 75 分後，向現場工作人員展示結果即可領獎。</p></article>
         </div>
         <div class="card">
           <label class="consent-row">
@@ -193,11 +188,41 @@
     next.addEventListener("click", () => {
       state.language = document.querySelector('input[name="interface-language"]:checked').value;
       localStorage.setItem(LANGUAGE_KEY, state.language);
-      state.screen = "profile";
+      state.screen = "instructions";
       saveState();
       render();
     });
     updateNext();
+  }
+
+  function renderInstructions() {
+    app.innerHTML = `
+      <section class="screen instructions-screen">
+        <div class="instructions-head">
+          <p class="eyebrow">Instructions · 參與說明</p>
+          <h2>開始前，先了解這個體驗。</h2>
+          <p class="lead">我們設計這個 Pitch Challenge，幫助你把一個初步想法說清楚、取得 Feedback，並嘗試把它改得更有說服力。</p>
+        </div>
+        <div class="game-intro-grid">
+          <article class="game-intro-card"><span>01 · Why pitch?</span><h3>讓別人看見你的想法</h3><p>Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。</p></article>
+          <article class="game-intro-card"><span>02 · Our vision</span><h3>從 idea 到 impact</h3><p>透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。</p></article>
+          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交最多 250 字的 Pitch，取得 Feedback，再用第二次機會提升分數。達到 75 分後，向現場工作人員展示結果即可領獎。</p></article>
+        </div>
+        <div class="participation-card">
+          <p class="eyebrow">How to participate</p>
+          <ol class="participation-steps">
+            <li><strong>寫出 Pitch</strong><span>先 identify 一個真實問題，再說明你的 solution。</span></li>
+            <li><strong>查看 Feedback</strong><span>取得總分、Strength 和 Suggestions。</span></li>
+            <li><strong>選擇是否修改</strong><span>你可以提交第二版，也可以跳過第二輪。</span></li>
+          </ol>
+        </div>
+        <div class="sticky-action"><button id="instructions-next" class="button" type="button">我明白了，開始挑戰 <span aria-hidden="true">→</span></button></div>
+      </section>`;
+    document.querySelector("#instructions-next").addEventListener("click", () => {
+      state.screen = "profile";
+      saveState();
+      render();
+    });
   }
 
   function renderProfile() {
@@ -262,7 +287,7 @@
     const first = state.submissions[0];
     if (!first) return "";
     return `<details class="feedback-summary">
-      <summary>查看第一輪 AI 回饋</summary>
+      <summary>查看第一輪 Feedback</summary>
       <p><strong>${first.score} 分：</strong>${escapeHtml(first.feedback.focus)}</p>
     </details>`;
   }
@@ -280,11 +305,11 @@
         </div>
         ${isSecond ? draftSummary() : `<div class="prompt-card">先 identify 一個真實問題：誰受影響、為什麼值得解決；再寫出你的 solution、如何運作，以及會帶來什麼改變。</div>`}
         <div class="field">
-          <label class="field-label" for="pitch"><span>Your pitch</span><span class="field-hint">約 100 字</span></label>
-          <textarea id="pitch" class="pitch-textarea" maxlength="1000" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動。我想建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.pitch || "")}</textarea>
-          <div class="counter-row"><span>先說問題，再說 solution</span><span id="pitch-count" class="count">0 字</span></div>
+          <label class="field-label" for="pitch"><span>Your pitch</span><span class="field-hint">最多 250 字</span></label>
+          <textarea id="pitch" class="pitch-textarea" maxlength="2000" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動。我想建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.pitch || "")}</textarea>
+          <div class="counter-row"><span>先說問題，再說 solution</span><span id="pitch-count" class="count">0 / 250 字</span></div>
         </div>
-        <div class="counter-row"><span>建議長度：80–120 字</span><span>內容清楚比剛好 100 字更重要</span></div>
+        <div class="counter-row"><span>字數上限：250</span><span>內容清楚比用滿字數更重要</span></div>
         <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>提交第 ${round} 輪 <span aria-hidden="true">↗</span></button></div>
       </section>`;
 
@@ -294,9 +319,9 @@
       state.draft.pitch = pitch.value;
       const count = textLength(pitch.value);
       const countNode = document.querySelector("#pitch-count");
-      countNode.textContent = `${count} 字`;
-      countNode.className = `count ${count >= 80 && count <= 120 ? "good" : count > 160 ? "over" : ""}`;
-      submit.disabled = count < 1;
+      countNode.textContent = `${count} / 250 字`;
+      countNode.className = `count ${count > 0 && count <= 250 ? "good" : count > 250 ? "over" : ""}`;
+      submit.disabled = count < 1 || count > 250;
       saveState();
     };
     pitch.addEventListener("input", update);
@@ -347,11 +372,7 @@
   }
 
   function renderLoading() {
-    app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your pitch</p><h2>正在整理回饋…</h2><p class="lead">我們正在從清晰度、相關性和可行性三方面閱讀你的 idea。</p></div></section>`;
-  }
-
-  function rubricRow(label, value) {
-    return `<div class="rubric-row"><span>${label}</span><div class="mini-track"><div class="mini-fill" style="width:${value}%"></div></div><strong>${value}</strong></div>`;
+    app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your pitch</p><h2>正在整理 Feedback…</h2><p class="lead">我們正在閱讀你的 Pitch，並準備簡潔、可行動的 Feedback。</p></div></section>`;
   }
 
   function pitchCategory(text) {
@@ -436,22 +457,17 @@
     app.innerHTML = `
       <section class="screen">
         ${progress(isFinal ? 4 : 3, isFinal ? "第二輪結果" : "第一輪回饋")}
-        <p class="eyebrow">AI feedback · Round ${item.round}</p>
+        <p class="eyebrow">Feedback · Round ${item.round}</p>
         <div class="score-hero">
           <div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div>
           <div class="score-copy"><h2>${item.score >= 85 ? "很有說服力" : item.score >= 75 ? "方向清楚" : "好開始"}</h2><p>${isFinal ? "你的第二版已完成評估。" : "保留核心，再讓內容更具體。"}</p></div>
         </div>
         <div class="prize-status ${item.score >= 75 ? "is-earned" : ""}">
           <strong>${item.score >= 75 ? "🎁 你已達到獎品門檻！" : `距離獎品還差 ${75 - item.score} 分`}</strong>
-          <span>${item.score >= 75 ? "向現場工作人員展示這個結果即可領獎。" : isFinal ? "挑戰完成，謝謝你把 idea 說出來。" : "參考 AI 回饋，第二輪還有一次提升機會。"}</span>
+          <span>${item.score >= 75 ? "向現場工作人員展示這個結果即可領獎。" : isFinal ? "挑戰完成，謝謝你把 idea 說出來。" : "參考 Feedback，第二輪還有一次提升機會。"}</span>
         </div>
-        <div class="rubric" aria-label="評分細項">
-          ${rubricRow("清晰度", item.rubric.clarity)}
-          ${rubricRow("相關性", item.rubric.relevance)}
-          ${rubricRow("可行性", item.rubric.feasibility)}
-        </div>
-        <div class="feedback-card"><span class="tag">做得好的地方</span><h3>核心連結清楚</h3><p>${escapeHtml(item.feedback.strength)}</p></div>
-        <div class="feedback-card"><span class="tag">下一步</span><h3>${isFinal ? "繼續打磨" : "讓內容更具體"}</h3><p>${escapeHtml(item.feedback.focus)}</p></div>
+        <div class="feedback-card"><span class="tag">Strength</span><p>${escapeHtml(item.feedback.strength)}</p></div>
+        <div class="feedback-card"><span class="tag">Suggestions</span><p>${escapeHtml(item.feedback.focus)}</p></div>
         ${renderLeaderboard(item)}
         <div class="feedback-actions">
           <button id="feedback-next" class="button" type="button">${isFinal ? "查看兩輪結果" : "修改並提交第二輪"} <span aria-hidden="true">→</span></button>
@@ -561,6 +577,7 @@
     window.scrollTo({ top: 0, behavior: "instant" });
     const routes = {
       welcome: renderWelcome,
+      instructions: renderInstructions,
       profile: renderProfile,
       compose: renderCompose,
       loading: renderLoading,
@@ -593,7 +610,7 @@
     return `<section class="record-round">
       <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
       <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
-      <div class="record-field"><span>AI feedback</span><p>${escapeHtml(item.feedback.strength)}</p><p>${escapeHtml(item.feedback.focus)}</p></div>
+      <div class="record-field"><span>Feedback</span><p><strong>Strength:</strong> ${escapeHtml(item.feedback.strength)}</p><p><strong>Suggestions:</strong> ${escapeHtml(item.feedback.focus)}</p></div>
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
   }

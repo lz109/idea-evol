@@ -30,7 +30,7 @@ declare
   new_submission_id uuid := gen_random_uuid();
 begin
   if p_round not in (1, 2) then raise exception 'invalid round'; end if;
-  if char_length(trim(p_problem_text)) not between 1 and 1000 or char_length(trim(p_solution_text)) not between 1 and 1000 then
+  if char_length(trim(p_problem_text)) not between 1 and 2000 or char_length(trim(p_solution_text)) not between 1 and 2000 then
     raise exception 'problem and solution are required';
   end if;
 

@@ -9,12 +9,12 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `005_unified_pitch.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `006_pitch_250_limit.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 ## 已包含
 
 - 匿名 participant UUID 與 6 位短碼
-- 首页选择简体中文、English 或繁體中文；开始后锁定，并以该语言生成 AI feedback
+- 首页选择简体中文、English 或繁體中文；开始后锁定，并以该语言生成 Feedback
 - 建立 participant 時隨機分配三種回饋條件
 - 單一 pitch 輸入框，以文字引導參與者先說明問題、再提出 solution，並自動保存草稿
 - 兩輪提交；第二輪預填第一輪內容

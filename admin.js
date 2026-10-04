@@ -44,8 +44,8 @@
       <div class="pitch-text-block"><span>Pitch</span><p>${escapeHtml(pitch)}</p></div>
       <details class="admin-feedback"><summary>查看评分和反馈</summary>
         <div class="admin-rubric"><span>清晰度 ${escapeHtml(row.clarity)}</span><span>相关性 ${escapeHtml(row.relevance)}</span><span>可行性 ${escapeHtml(row.feasibility)}</span></div>
-        <p><strong>优点：</strong>${escapeHtml(row.feedback_strength)}</p>
-        <p><strong>下一步：</strong>${escapeHtml(row.feedback_focus)}</p>
+        <p><strong>Strength：</strong>${escapeHtml(row.feedback_strength)}</p>
+        <p><strong>Suggestions：</strong>${escapeHtml(row.feedback_focus)}</p>
       </details>
       <time>提交于 ${formatDate(row.submitted_at)}</time>
     </section>`;

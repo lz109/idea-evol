@@ -26,7 +26,11 @@ Then run:
 
 `supabase/migrations/005_unified_pitch.sql`
 
-This adds the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, and a canonical single-field pitch while retaining compatibility with earlier split problem/solution records. Run migrations in filename order.
+Then run:
+
+`supabase/migrations/006_pitch_250_limit.sql`
+
+This adds the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field pitch, and storage for the 250-word/character limit while retaining compatibility with earlier split problem/solution records. Run migrations in filename order.
 
 ## 2. Collect the server credentials
 
