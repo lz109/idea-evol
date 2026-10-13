@@ -189,10 +189,15 @@ h3 { margin-bottom: 8px; font-size: 18px; letter-spacing: -0.02em; }
 
 .composer-head { margin-bottom: 26px; }
 .prompt-card { margin: 15px 0 20px; padding: 15px 16px; border-left: 4px solid var(--peach); border-radius: 4px 14px 14px 4px; background: #fff2ec; color: #6f4c3e; font-size: 14px; line-height: 1.5; }
+.writing-guide { margin: 15px 0 22px; padding: 18px; border: 1px solid #d8ddd7; border-radius: 18px; background: var(--soft-green); }
+.writing-guide .eyebrow { margin-bottom: 10px; }
+.writing-guide ul { margin: 0; padding-left: 20px; color: #465c55; font-size: 14px; line-height: 1.55; }
+.writing-guide li + li { margin-top: 5px; }
 textarea { width: 100%; min-height: 135px; resize: vertical; padding: 16px; border: 1px solid #cdd5cf; border-radius: 16px; background: rgba(255,254,250,.9); color: var(--ink); font-size: 16px; line-height: 1.55; outline: none; transition: 150ms ease; }
 textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(217,240,107,.35); }
 textarea::placeholder { color: #9ba59f; }
 .pitch-textarea { min-height: 230px; }
+.compose-footer-note { margin: 6px 0 0; padding: 13px 15px; border-left: 3px solid var(--mint-strong); border-radius: 3px 12px 12px 3px; background: #f3f6ee; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .counter-row { margin-top: 8px; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 .count.good { color: #45863d; font-weight: 700; }
 .count.over { color: var(--danger); font-weight: 700; }
@@ -201,6 +206,8 @@ textarea::placeholder { color: #9ba59f; }
 .feedback-summary { margin-bottom: 18px; border: 1px solid #cfd9cf; border-radius: 16px; background: var(--soft-green); overflow: hidden; }
 .feedback-summary summary { padding: 14px 16px; cursor: pointer; font-size: 14px; font-weight: 700; }
 .feedback-summary p { padding: 0 16px 14px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.feedback-summary ol { margin: 0; padding: 0 34px 16px 48px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.feedback-summary li + li { margin-top: 7px; }
 
 .loading-screen { min-height: 64dvh; display: grid; place-items: center; text-align: center; }
 .loader-orbit { width: 94px; height: 94px; margin: 0 auto 28px; position: relative; border: 1px solid #c8d0c9; border-radius: 50%; animation: spin 1.7s linear infinite; }
@@ -209,16 +216,24 @@ textarea::placeholder { color: #9ba59f; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .score-hero { margin: 20px 0 24px; padding: 24px; display: grid; grid-template-columns: 116px 1fr; gap: 22px; align-items: center; border-radius: 24px; background: var(--ink); color: white; }
+.score-hero.score-only .score-copy p { margin: 0 0 8px; color: rgba(255,255,255,.82); line-height: 1.5; }
+.score-hero.score-only .round-one-score-copy p { font-size: 18px; }
+.score-hero.score-only .round-one-score-copy p:first-child { font-weight: 700; }
+.neutral-feedback { background: var(--soft-green); }
+.treatment-feedback ol { margin: 12px 0 0; padding-left: 22px; color: var(--ink); line-height: 1.65; }
+.treatment-feedback li + li { margin-top: 12px; }
+.decision-note { margin: 24px 0 12px; color: var(--muted); text-align: center; font-size: 13px; }
+.revision-question { margin: 26px 0 14px; text-align: center; }
+.revision-question h3 { margin-bottom: 5px; font-size: 20px; }
+.equal-actions { padding-bottom: calc(22px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.equal-actions .button { min-height: 64px; background: var(--card); color: var(--ink); }
+.final-feedback { margin-top: 18px; }
 .score-ring { --score: 72; width: 112px; aspect-ratio: 1; display: grid; place-items: center; position: relative; border-radius: 50%; background: conic-gradient(var(--mint) calc(var(--score) * 1%), rgba(255,255,255,.15) 0); }
 .score-ring::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--ink); }
 .score-value { position: relative; font-size: 38px; font-weight: 700; letter-spacing: -.06em; }
 .score-value small { font-size: 13px; color: #cbd4d1; letter-spacing: 0; }
 .score-copy p { margin: 0; color: #c8d3d0; font-size: 13px; line-height: 1.5; }
 .score-copy h2 { margin-bottom: 6px; font-size: 25px; color: white; }
-.prize-status { margin: -8px 0 24px; padding: 14px 16px; display: grid; gap: 3px; border: 1px solid #edc9ba; border-radius: 16px; background: #fff1ea; }
-.prize-status.is-earned { border-color: #c7d85b; background: #f1f8c9; }
-.prize-status strong { font-size: 15px; }
-.prize-status span { color: var(--muted); font-size: 13px; line-height: 1.45; }
 
 .rubric { margin: 0 0 24px; display: grid; gap: 10px; }
 .rubric-row { display: grid; grid-template-columns: 70px 1fr 28px; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
@@ -315,6 +330,19 @@ textarea::placeholder { color: #9ba59f; }
 .record-field p { margin: 0 0 5px; color: #40564f; font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .record-round time { color: #929d98; font-size: 9px; }
 .record-empty { padding: 36px 15px; border-radius: 14px; background: #f1f2ed; color: var(--muted); text-align: center; }
+.email-record-card { margin-top: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--soft-green); }
+.email-record-card h3 { margin: 0 0 6px; font-size: 18px; }
+.email-record-card > p { margin: 0 0 14px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.email-field { display: block; }
+.email-field > span { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 750; }
+.email-field input { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+.email-field input:focus { outline: 3px solid rgba(209, 239, 85, .45); border-color: var(--ink); }
+.outreach-consent { margin: 12px 0 14px; display: grid; grid-template-columns: 20px 1fr; gap: 9px; align-items: start; color: #40564f; font-size: 12px; line-height: 1.5; cursor: pointer; }
+.outreach-consent input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--ink); }
+.email-record-button { min-height: 48px; }
+.email-record-status { min-height: 18px; margin: 9px 0 0 !important; font-weight: 700; }
+.email-record-status.is-success { color: #356426; }
+.email-record-status.is-error { color: #a3382b; }
 
 @media (min-width: 640px) {
   .app-shell { padding-left: 32px; padding-right: 32px; }

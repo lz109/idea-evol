@@ -71,6 +71,7 @@ async function supabaseFetch(path, options = {}, attempts = 3) {
     try {
       const response = await fetch(url, {
         ...options,
+        signal: options.signal || AbortSignal.timeout(15_000),
         headers: {
           apikey: process.env.SUPABASE_SECRET_KEY,
           Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,

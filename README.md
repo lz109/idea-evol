@@ -9,17 +9,20 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `006_pitch_250_limit.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `008_randomized_feedback_experiment.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 ## 已包含
 
 - 匿名 participant UUID 與 6 位短碼
 - 首页选择简体中文、English 或繁體中文；开始后锁定，并以该语言生成 Feedback
-- 建立 participant 時隨機分配三種回饋條件
+- Version 0 評分完成後，由服務端立即平衡分配至 `inquiry` 或 `conclusion`
 - 單一 pitch 輸入框，以文字引導參與者先說明問題、再提出 solution，並自動保存草稿
+- 以內容無關的開放式提示收集最多 200 字的 Pitch，不設最低字數
 - 兩輪提交；第二輪預填第一輪內容
-- 兩輪 feedback 後都可查看匿名排行榜；可展开每位参与者的最高分完整 pitch
-- AI 依固定 rubric 評分，並按隨機實驗條件產生不同風格的 feedback
+- Round 1 同頁顯示總分和實驗組對應的文字 Feedback，不向參與者顯示具體評分維度
+- 選擇修改時進入 Round 2，顯示新分數及相對 Round 1 的分數變化；選擇保留時以 V0 作為最終版本
+- 完成體驗後可查看匿名排行榜，并展开每位参与者的最高分完整 pitch
+- AI 以同一次中性診斷生成匹配的 Inquiry/Conclusion Feedback，兩組使用完全相同的評分標準
 - participant 與兩次 submission 以 `participantId` 配對
 - 時間、prompt/rubric/model 版本等研究欄位
 - localStorage 斷點恢復與本機記錄查看

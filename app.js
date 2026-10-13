@@ -4,13 +4,6 @@
   const STORAGE_KEY = "info-day-pitch-lab-v2";
   const LANGUAGE_KEY = "pitch-language";
   const LANGUAGE_CHOSEN_KEY = "pitch-language-chosen";
-  const CONDITIONS = ["directive", "supportive", "question_led"];
-  const CONDITION_LABELS = {
-    directive: "具體建議組",
-    supportive: "鼓勵引導組",
-    question_led: "提問反思組",
-  };
-
   const app = document.querySelector("#app");
   const sessionChip = document.querySelector("#session-chip");
   const shortCodeNode = document.querySelector("#short-code");
@@ -20,29 +13,40 @@
 
   let state = loadState();
   let toastTimer;
+  let draftSaveTimer;
 
   function blankState() {
     return {
-      schemaVersion: 2,
+      schemaVersion: 4,
       participant: null,
       submissions: [],
-      draft: { round: 1, pitch: "", startedAt: null },
+      draft: { round: 1, pitch: "", startedAt: null, editEvents: 0, submissionAttempts: 0 },
       screen: "welcome",
       language: localStorage.getItem("pitch-language") || "zh-Hans",
       round2Decision: null,
+      treatment: null,
+      feedbackShownAt: null,
     };
   }
 
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (saved && saved.schemaVersion === 2) {
+      if (saved && saved.schemaVersion === 4) {
+        // Older local builds created a fake participant when the real
+        // participant API failed. That token can never authenticate with the
+        // server, so discard it instead of allowing every later request to
+        // fail with a misleading 403.
+        if (saved.participant?.sessionToken === "local-preview") return blankState();
         saved.language = saved.participant?.interfaceLanguage || saved.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
         if (!saved.draft?.pitch) {
           const draftParts = [saved.draft?.problem, saved.draft?.solution].filter(Boolean);
           const legacyPitch = draftParts.length === 2 && draftParts[0] === draftParts[1] ? draftParts[0] : draftParts.join("\n\n");
           saved.draft = { ...saved.draft, pitch: legacyPitch };
         }
+        delete saved.draft.assumption;
+        if (!Number.isFinite(saved.draft.editEvents)) saved.draft.editEvents = 0;
+        if (!Number.isFinite(saved.draft.submissionAttempts)) saved.draft.submissionAttempts = 0;
         localStorage.setItem(LANGUAGE_KEY, saved.language);
         if (saved.screen === "loading") saved.screen = "compose";
         return saved;
@@ -56,23 +60,6 @@
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     updateSessionChip();
-  }
-
-  function uuid() {
-    if (crypto.randomUUID) return crypto.randomUUID();
-    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-      const r = (Math.random() * 16) | 0;
-      return (c === "x" ? r : (r & 3) | 8).toString(16);
-    });
-  }
-
-  function shortCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    return Array.from({ length: 5 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
-  }
-
-  function pickCondition() {
-    return CONDITIONS[Math.floor(Math.random() * CONDITIONS.length)];
   }
 
   function now() { return new Date().toISOString(); }
@@ -101,15 +88,30 @@
   }
 
   async function apiRequest(path, options = {}) {
+    const { timeoutMs = 60_000, timeoutMessage = "評估等候時間過長，請返回後再試一次。", ...fetchOptions } = options;
     const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
     if (state.participant?.sessionToken) {
       headers.Authorization = `Bearer ${state.participant.sessionToken}`;
       headers["X-Participant-Id"] = state.participant.participantId;
     }
-    const response = await fetch(path, { ...options, headers });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || "暫時無法連接服務，請稍後再試。");
-    return data;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(path, { ...fetchOptions, headers, signal: fetchOptions.signal || controller.signal });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "暫時無法連接服務，請稍後再試。");
+      return data;
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error(timeoutMessage);
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function track(eventName, eventData = {}, keepalive = false) {
+    if (!state.participant || isLocalPreview()) return;
+    apiRequest("/api/events", { method: "POST", body: JSON.stringify({ eventName, eventData }), keepalive }).catch(() => {});
   }
 
   function showToast(message) {
@@ -131,8 +133,8 @@
   function progress(step, label) {
     return `
       <div class="progress-wrap">
-        <div class="progress-meta"><span>${escapeHtml(label)}</span><span>${step} / 4</span></div>
-        <div class="progress-track"><div class="progress-fill" style="width:${step * 25}%"></div></div>
+        <div class="progress-meta"><span>${escapeHtml(label)}</span><span>${step} / 5</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${step * 20}%"></div></div>
       </div>`;
   }
 
@@ -168,7 +170,7 @@
             <input id="consent" type="checkbox" />
             <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
           </label>
-          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。</p>
+          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。完成後可選擇提供電郵收取結果；如提供，電郵會與本次記錄關聯。</p>
           <button id="welcome-next" class="button" type="button" disabled>開始體驗 <span aria-hidden="true">→</span></button>
         </div>
       </section>`;
@@ -206,14 +208,14 @@
         <div class="game-intro-grid">
           <article class="game-intro-card"><span>01 · Why pitch?</span><h3>讓別人看見你的想法</h3><p>Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。</p></article>
           <article class="game-intro-card"><span>02 · Our vision</span><h3>從 idea 到 impact</h3><p>透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。</p></article>
-          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交最多 250 字的 Pitch，取得 Feedback，再用第二次機會提升分數。達到 75 分後，向現場工作人員展示結果即可領獎。</p></article>
+          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交一段最多 200 字的 idea，查看總分和 Feedback。你可以選擇修改一次或保留原版；達到 75 分後可向現場工作人員領獎。</p></article>
         </div>
         <div class="participation-card">
           <p class="eyebrow">How to participate</p>
           <ol class="participation-steps">
             <li><strong>寫出 Pitch</strong><span>先 identify 一個真實問題，再說明你的 solution。</span></li>
-            <li><strong>查看 Feedback</strong><span>取得總分、Strength 和 Suggestions。</span></li>
-            <li><strong>選擇是否修改</strong><span>你可以提交第二版，也可以跳過第二輪。</span></li>
+            <li><strong>查看分數與 Feedback</strong><span>系統使用統一標準評分，並按隨機分組顯示相應的文字 Feedback。</span></li>
+            <li><strong>選擇是否修改</strong><span>你可以修改並提交 Version 1，也可以保留 Version 0。</span></li>
           </ol>
         </div>
         <div class="sticky-action"><button id="instructions-next" class="button" type="button">我明白了，開始挑戰 <span aria-hidden="true">→</span></button></div>
@@ -231,65 +233,75 @@
         ${progress(1, "關於你")}
         <div class="composer-head">
           <p class="eyebrow">先認識一下</p>
-          <h2>今天你以什麼身份來？</h2>
-          <p class="lead">只需一題，不需要姓名或電郵。</p>
+          <h2>請告訴我們一些基本資料</h2>
+          <p class="lead">不需要姓名或電郵。這些資料只用於平衡隨機分組和研究分析。</p>
         </div>
-        <div class="field">
+        <div class="field profile-field">
           <div class="field-label"><span>你的身份</span><span class="field-hint">必填</span></div>
           <div class="choice-grid">
             ${["高中生", "本科生", "研究生", "家長", "教師／教育工作者", "創業者", "業界人士", "港大校友", "其他訪客"].map((role) => `
               <label class="choice"><input type="radio" name="role" value="${role}"><span>${role}</span></label>`).join("")}
           </div>
         </div>
+        <div class="field profile-field"><div class="field-label"><span>年齡組別</span><span class="field-hint">必填</span></div>
+          <div class="choice-grid">${["15 歲或以下", "16–18 歲", "19–24 歲", "25–34 歲", "35–44 歲", "45 歲或以上"].map((value) => `<label class="choice"><input type="radio" name="age-group" value="${value}"><span>${value}</span></label>`).join("")}</div>
+        </div>
+        <div class="field profile-field"><div class="field-label"><span>你是否有創業或創新項目經驗？</span><span class="field-hint">必填</span></div>
+          <div class="choice-grid">${["沒有", "有一些", "有較多經驗"].map((value) => `<label class="choice"><input type="radio" name="venture-experience" value="${value}"><span>${value}</span></label>`).join("")}</div>
+        </div>
+        <div class="field profile-field"><div class="field-label"><span>你平時使用生成式 AI 的頻率？</span><span class="field-hint">必填</span></div>
+          <div class="choice-grid">${["從不", "偶爾", "每月數次", "每週數次", "幾乎每天"].map((value) => `<label class="choice"><input type="radio" name="ai-use" value="${value}"><span>${value}</span></label>`).join("")}</div>
+        </div>
         <div class="sticky-action"><button id="create-session" class="button" type="button" disabled>建立匿名體驗 <span aria-hidden="true">→</span></button></div>
       </section>`;
 
-    const radios = [...document.querySelectorAll('input[name="role"]')];
+    const radios = [...document.querySelectorAll('.profile-field input[type="radio"]')];
     const button = document.querySelector("#create-session");
-    radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = false; }));
+    const profileComplete = () => ["role", "age-group", "venture-experience", "ai-use"].every((name) => document.querySelector(`input[name="${name}"]:checked`));
+    radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = !profileComplete(); }));
     button.addEventListener("click", async () => {
       const role = document.querySelector('input[name="role"]:checked').value;
+      const ageGroup = document.querySelector('input[name="age-group"]:checked').value;
+      const priorVentureExperience = document.querySelector('input[name="venture-experience"]:checked').value;
+      const priorAiUse = document.querySelector('input[name="ai-use"]:checked').value;
       const selectedLanguage = interfaceLanguage();
       button.disabled = true;
       button.textContent = "正在建立匿名體驗…";
       try {
         const created = await apiRequest("/api/participants", {
           method: "POST",
-          body: JSON.stringify({ role, interfaceLanguage: selectedLanguage, consentedAt: now() }),
+          body: JSON.stringify({ role, ageGroup, priorVentureExperience, priorAiUse, interfaceLanguage: selectedLanguage, consentedAt: now() }),
         });
         state.participant = {
           participantId: created.participant_id,
           shortCode: created.short_code,
           sessionToken: created.sessionToken,
-          role, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
+          role, ageGroup, priorVentureExperience, priorAiUse, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
         };
       } catch (error) {
-        if (!isLocalPreview()) {
-          button.disabled = false;
-          button.textContent = "建立匿名體驗 →";
-          showToast(error.message);
-          return;
-        }
-        state.participant = {
-          participantId: uuid(), shortCode: shortCode(), sessionToken: "local-preview",
-          condition: pickCondition(), role, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
-        };
-        showToast("本機預覽：資料未寫入伺服器");
+        button.disabled = false;
+        button.textContent = "建立匿名體驗 →";
+        showToast(error.message);
+        return;
       }
       state.draft.startedAt = now();
       state.screen = "compose";
       saveState();
+      track("idea_v0_started");
       render();
     });
   }
 
   function draftSummary() {
-    const first = state.submissions[0];
-    if (!first) return "";
-    return `<details class="feedback-summary">
-      <summary>查看第一輪 Feedback</summary>
-      <p><strong>${first.score} 分：</strong>${escapeHtml(first.feedback.focus)}</p>
+    if (!state.treatment) return "";
+    return `<details class="feedback-summary" open>
+      <summary>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</summary>
+      <ol>${(state.treatment.displayed_feedback || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol>
     </details>`;
+  }
+
+  function feedbackHeading(value) {
+    return value === "Questions to consider" ? "需要思考的問題" : value === "Areas to strengthen" ? "需要加強的部分" : value;
   }
 
   function renderCompose() {
@@ -297,20 +309,30 @@
     const isSecond = round === 2;
     app.innerHTML = `
       <section class="screen">
-        ${progress(isSecond ? 3 : 2, isSecond ? "第二輪 · 最後一次" : "第一輪 · 初稿")}
+        ${progress(isSecond ? 4 : 2, isSecond ? "最終版本" : "Version 0 · 初稿")}
         <div class="composer-head">
-          <p class="eyebrow">Round ${round} of 2</p>
-          <h2>${isSecond ? "讓你的 pitch 更進一步。" : "你的 idea 是什麼？"}</h2>
-          <p class="lead">${isSecond ? "已為你保留初稿。根據回饋，修改最重要的地方。" : "用簡單直接的方式，說清楚你看見的問題和解法。"}</p>
+          <p class="eyebrow">${isSecond ? "Revision · Version 1" : "First draft · Version 0"}</p>
+          <h2>${isSecond ? "修改你的 idea" : "你的 idea 是什麼？"}</h2>
+          <p class="lead">${isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 200 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
         </div>
-        ${isSecond ? draftSummary() : `<div class="prompt-card">先 identify 一個真實問題：誰受影響、為什麼值得解決；再寫出你的 solution、如何運作，以及會帶來什麼改變。</div>`}
+        ${isSecond ? draftSummary() : ""}
+        <div class="writing-guide" aria-label="寫作提示">
+          <p class="eyebrow">寫作提示</p>
+          <ul>
+            <li>誰正在經歷這個問題？</li>
+            <li>發生了什麼？為什麼重要？</li>
+            <li>人們目前怎樣處理？還缺少什麼？</li>
+            <li>你提出的解決方案是什麼？</li>
+            <li>這個方案會怎樣改善現況？</li>
+          </ul>
+        </div>
         <div class="field">
-          <label class="field-label" for="pitch"><span>Your pitch</span><span class="field-hint">最多 250 字</span></label>
-          <textarea id="pitch" class="pitch-textarea" maxlength="2000" placeholder="例：校園活動很多，但同學很難及時找到真正感興趣的活動。我想建立一個根據興趣推薦活動、並在截止前提醒的校園平台……">${escapeHtml(state.draft.pitch || "")}</textarea>
-          <div class="counter-row"><span>先說問題，再說 solution</span><span id="pitch-count" class="count">0 / 250 字</span></div>
+          <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 200 字</span></label>
+          <textarea id="pitch" class="pitch-textarea" maxlength="2000">${escapeHtml(state.draft.pitch || "")}</textarea>
+          <div class="counter-row"><span>內容非空即可提交</span><span id="pitch-count" class="count">0 / 200 字</span></div>
         </div>
-        <div class="counter-row"><span>字數上限：250</span><span>內容清楚比用滿字數更重要</span></div>
-        <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>提交第 ${round} 輪 <span aria-hidden="true">↗</span></button></div>
+        <p class="compose-footer-note">專注於想法本身。你不需要寫出一篇精心修飾的商業 Pitch。</p>
+        <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>${isSecond ? "提交最終版本" : "提交 Version 0"} <span aria-hidden="true">↗</span></button></div>
       </section>`;
 
     const pitch = document.querySelector("#pitch");
@@ -319,18 +341,25 @@
       state.draft.pitch = pitch.value;
       const count = textLength(pitch.value);
       const countNode = document.querySelector("#pitch-count");
-      countNode.textContent = `${count} / 250 字`;
-      countNode.className = `count ${count > 0 && count <= 250 ? "good" : count > 250 ? "over" : ""}`;
-      submit.disabled = count < 1 || count > 250;
+      countNode.textContent = `${count} / 200 字`;
+      countNode.className = `count ${count > 0 && count <= 200 ? "good" : count > 200 ? "over" : ""}`;
+      submit.disabled = count < 1 || count > 200;
       saveState();
     };
-    pitch.addEventListener("input", update);
+    const edited = () => {
+      state.draft.editEvents += 1; update();
+      clearTimeout(draftSaveTimer);
+      draftSaveTimer = setTimeout(() => track(isSecond ? "idea_v1_saved" : "idea_v0_saved", { editEvents: state.draft.editEvents }), 900);
+    };
+    pitch.addEventListener("input", edited);
     submit.addEventListener("click", submitPitch);
     update();
   }
 
   async function submitPitch() {
     const round = state.draft.round;
+    if (state.draft.submissionAttempts > 0) track("generation_retried", { round, attempt: state.draft.submissionAttempts + 1 });
+    state.draft.submissionAttempts += 1;
     state.screen = "loading";
     saveState();
     render();
@@ -339,7 +368,7 @@
         method: "POST",
         body: JSON.stringify({
           round, pitchText: state.draft.pitch,
-          startedAt: state.draft.startedAt,
+          startedAt: state.draft.startedAt, editEvents: state.draft.editEvents,
           interfaceLanguage: interfaceLanguage(),
         }),
       });
@@ -349,19 +378,30 @@
       const result = {
         submissionId: serverResult.submission_id,
         score: serverResult.score,
-        rubric: { clarity: serverResult.clarity, relevance: serverResult.relevance, feasibility: serverResult.feasibility },
-        feedback: { strength: serverResult.feedback_strength, focus: serverResult.feedback_focus },
-        rubricVersion: serverResult.rubric_version || "info-day-rubric-v1",
-        promptVersion: serverResult.prompt_version || "pitch-ai-v1",
+        neutralSummary: serverResult.neutral_summary,
+        finalFeedback: Array.isArray(serverResult.final_feedback) ? serverResult.final_feedback : [],
+        rubricVersion: serverResult.rubric_version || "locked-five-dimension-v2",
+        promptVersion: serverResult.prompt_version || "matched-feedback-v4-nonblocking-length-audit",
         modelName: serverResult.model_name || "openai",
       };
       state.submissions.push({
         ...result, participantId: state.participant.participantId, round,
         pitchText: state.draft.pitch.trim(),
-        startedAt: state.draft.startedAt, submittedAt: now(), feedbackShownAt: now(),
+        startedAt: state.draft.startedAt, submittedAt: now(), editEvents: state.draft.editEvents,
       });
-      state.screen = "feedback";
+      if (round === 1) {
+        state.treatment = {
+          neutral_summary: serverResult.neutral_summary,
+          feedback_heading: serverResult.feedback_heading,
+          displayed_feedback: serverResult.displayed_feedback || [],
+        };
+        state.feedbackShownAt = now();
+        state.screen = "treatment";
+      } else {
+        state.screen = "round2score";
+      }
       saveState();
+      track(round === 1 ? "idea_v0_submitted" : "idea_v1_submitted", { wordCount: textLength(state.draft.pitch), editEvents: state.draft.editEvents });
       render();
     } catch (error) {
       state.screen = "compose";
@@ -372,7 +412,7 @@
   }
 
   function renderLoading() {
-    app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your pitch</p><h2>正在整理 Feedback…</h2><p class="lead">我們正在閱讀你的 Pitch，並準備簡潔、可行動的 Feedback。</p></div></section>`;
+    app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your idea</p><h2>正在整理結果…</h2></div></section>`;
   }
 
   function pitchCategory(text) {
@@ -451,88 +491,69 @@
     }
   }
 
-  function renderFeedback() {
-    const item = state.submissions[state.submissions.length - 1];
-    const isFinal = item.round === 2;
-    app.innerHTML = `
-      <section class="screen">
-        ${progress(isFinal ? 4 : 3, isFinal ? "第二輪結果" : "第一輪回饋")}
-        <p class="eyebrow">Feedback · Round ${item.round}</p>
-        <div class="score-hero">
-          <div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div>
-          <div class="score-copy"><h2>${item.score >= 85 ? "很有說服力" : item.score >= 75 ? "方向清楚" : "好開始"}</h2><p>${isFinal ? "你的第二版已完成評估。" : "保留核心，再讓內容更具體。"}</p></div>
-        </div>
-        <div class="prize-status ${item.score >= 75 ? "is-earned" : ""}">
-          <strong>${item.score >= 75 ? "🎁 你已達到獎品門檻！" : `距離獎品還差 ${75 - item.score} 分`}</strong>
-          <span>${item.score >= 75 ? "向現場工作人員展示這個結果即可領獎。" : isFinal ? "挑戰完成，謝謝你把 idea 說出來。" : "參考 Feedback，第二輪還有一次提升機會。"}</span>
-        </div>
-        <div class="feedback-card"><span class="tag">Strength</span><p>${escapeHtml(item.feedback.strength)}</p></div>
-        <div class="feedback-card"><span class="tag">Suggestions</span><p>${escapeHtml(item.feedback.focus)}</p></div>
-        ${renderLeaderboard(item)}
-        <div class="feedback-actions">
-          <button id="feedback-next" class="button" type="button">${isFinal ? "查看兩輪結果" : "修改並提交第二輪"} <span aria-hidden="true">→</span></button>
-          ${isFinal ? "" : `<button id="skip-round-two" class="button quiet" type="button">跳過第二輪，完成體驗</button>`}
-        </div>
-      </section>`;
-    loadLeaderboard(item);
-    document.querySelector("#feedback-next").addEventListener("click", async () => {
-      if (isFinal) {
-        state.screen = "complete";
-      } else {
-        const nextButton = document.querySelector("#feedback-next");
-        nextButton.disabled = true;
-        try {
-          await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "continued" }) });
-        } catch (error) {
-          if (!isLocalPreview()) {
-            nextButton.disabled = false;
-            showToast(error.message);
-            return;
-          }
-        }
-        state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
-        state.draft = {
-          round: 2, pitch: submissionPitch(item), startedAt: now(),
-        };
-        state.screen = "compose";
-      }
-      saveState();
-      render();
-    });
-    document.querySelector("#skip-round-two")?.addEventListener("click", async () => {
-      const skipButton = document.querySelector("#skip-round-two");
-      skipButton.disabled = true;
-      try {
-        await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "skipped" }) });
-      } catch (error) {
-        if (!isLocalPreview()) {
-          skipButton.disabled = false;
-          showToast(error.message);
-          return;
-        }
-      }
-      state.round2Decision = { status: "skipped", decidedAt: now(), afterRound: 1 };
-      state.screen = "complete";
-      saveState();
-      render();
+  function renderTreatment() {
+    const treatment = state.treatment;
+    const item = state.submissions[0];
+    app.innerHTML = `<section class="screen">
+      ${progress(3, "Round 1 結果")}
+      <p class="eyebrow">Score + Feedback · Round 1</p>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>獎品門檻：75/100</p></div></div>
+      <div class="feedback-card neutral-feedback"><span class="tag">我們理解到的內容</span><p>${escapeHtml(treatment.neutral_summary)}</p></div>
+      <div class="feedback-card treatment-feedback"><span class="tag">${escapeHtml(feedbackHeading(treatment.feedback_heading))}</span><ol>${(treatment.displayed_feedback || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></div>
+      <div class="revision-question"><h3>你想根據 Feedback 修改你的 idea 嗎？</h3></div>
+      <div class="equal-actions"><button id="revise-idea" class="button secondary" type="button">修改我的 idea</button><button id="keep-idea" class="button secondary" type="button">保留目前的 idea</button></div>
+    </section>`;
+    track("feedback_rendered");
+    track("score_viewed", { score: item.score });
+    const decide = async (revised) => {
+      document.querySelectorAll(".equal-actions button").forEach((button) => { button.disabled = true; });
+      const decisionLatencyMs = Math.max(0, new Date() - new Date(state.feedbackShownAt));
+      try { await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: revised ? "revised" : "kept", decisionLatencyMs }) }); }
+      catch (error) { if (!isLocalPreview()) { document.querySelectorAll(".equal-actions button").forEach((button) => { button.disabled = false; }); showToast(error.message); return; } }
+      state.round2Decision = { status: revised ? "revised" : "kept", decidedAt: now(), decisionLatencyMs };
+      track("feedback_view_duration", { milliseconds: decisionLatencyMs });
+      track(revised ? "revision_selected" : "keep_selected", { decisionLatencyMs });
+      if (revised) {
+        const first = state.submissions[0];
+        state.draft = { round: 2, pitch: submissionPitch(first), startedAt: now(), editEvents: 0, submissionAttempts: 0 };
+        state.screen = "compose"; track("idea_v1_started");
+      } else { state.screen = "complete"; track("experiment_completed"); }
+      saveState(); render();
+    };
+    document.querySelector("#revise-idea").addEventListener("click", () => decide(true));
+    document.querySelector("#keep-idea").addEventListener("click", () => decide(false));
+  }
+
+  function renderRound2Score() {
+    const [first, second] = state.submissions;
+    const gain = second.score - first.score;
+    app.innerHTML = `<section class="screen">
+      ${progress(5, "Round 2 結果")}
+      <p class="eyebrow">Final score · Round 2</p><h2>你的最終分數</h2>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${second.score}"><div class="score-value">${second.score}<small>/100</small></div></div><div class="score-copy"><p>Round 2 分數</p><p>相較 Round 1：${gain >= 0 ? "+" : ""}${gain} 分</p></div></div>
+      <div class="feedback-card treatment-feedback final-feedback"><span class="tag">修改後 idea 的 Feedback</span><ol>${(second.finalFeedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>
+      <div class="sticky-action"><button id="finish-experience" class="button" type="button">完成體驗 <span aria-hidden="true">→</span></button></div>
+    </section>`;
+    document.querySelector("#finish-experience").addEventListener("click", () => {
+      state.screen = "complete"; saveState(); track("experiment_completed"); render();
     });
   }
 
   function renderComplete() {
     const [first, second] = state.submissions;
     const latest = second || first;
-    const skipped = !second;
+    const kept = !second;
     const gain = second ? second.score - first.score : null;
     app.innerHTML = `
       <section class="screen">
         <div class="complete-hero">
           <div class="complete-icon">✓</div>
           <p class="eyebrow">Experience complete</p>
-          <h2>${skipped ? "第一輪已完成！" : "兩輪挑戰完成！"}</h2>
-          <p class="lead">${skipped ? "你的第一輪提交和跳過第二輪的選擇已記錄。" : "你的兩份 idea 已經以匿名編號配對記錄。"}</p>
+          <h2>體驗已完成！</h2>
+          <p class="lead">${kept ? "你保留了 Version 0；它已儲存為最終版本。" : "你的 Version 0 和 Version 1 已經以匿名編號配對記錄。"}</p>
         </div>
-        ${skipped ? `
-          <div class="single-result"><span>第一輪分數</span><strong>${first.score}</strong><p>你選擇了不提交第二輪。</p></div>
+        ${kept ? `
+          <div class="single-result"><span>最終分數</span><strong>${first.score}</strong><p>最終版本：Version 0</p></div>
         ` : `
           <div class="comparison">
             <div class="compare-score"><span>第一輪</span><strong>${first.score}</strong><span>初稿分數</span></div>
@@ -542,34 +563,11 @@
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
         ${renderLeaderboard(latest)}
         <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
-          ${skipped ? `<button id="resume-round-two" class="button" type="button">返回填寫第二輪 <span aria-hidden="true">→</span></button>` : ""}
           <button id="view-record" class="button secondary record-button" type="button">查看我的資料記錄</button>
         </div>
       </section>`;
     loadLeaderboard(latest);
     document.querySelector("#view-record").addEventListener("click", openDataDialog);
-    document.querySelector("#resume-round-two")?.addEventListener("click", async () => {
-      const button = document.querySelector("#resume-round-two");
-      button.disabled = true;
-      try {
-        await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: "continued" }) });
-      } catch (error) {
-        if (!isLocalPreview()) {
-          button.disabled = false;
-          showToast(error.message);
-          return;
-        }
-      }
-      state.round2Decision = { status: "continued", decidedAt: now(), afterRound: 1 };
-      state.draft = {
-        round: 2,
-        pitch: submissionPitch(first),
-        startedAt: now(),
-      };
-      state.screen = "compose";
-      saveState();
-      render();
-    });
   }
 
   function render() {
@@ -581,7 +579,8 @@
       profile: renderProfile,
       compose: renderCompose,
       loading: renderLoading,
-      feedback: renderFeedback,
+      treatment: renderTreatment,
+      round2score: renderRound2Score,
       complete: renderComplete,
     };
     (routes[state.screen] || renderWelcome)();
@@ -592,7 +591,7 @@
     if (participant) delete participant.sessionToken;
     return {
       exportedAt: now(),
-      participant: participant ? { ...participant, conditionLabel: CONDITION_LABELS[participant.condition] || null } : null,
+      participant,
       submissions: state.submissions,
       draft: state.draft,
       round2Decision: state.round2Decision,
@@ -610,14 +609,30 @@
     return `<section class="record-round">
       <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
       <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
-      <div class="record-field"><span>Feedback</span><p><strong>Strength:</strong> ${escapeHtml(item.feedback.strength)}</p><p><strong>Suggestions:</strong> ${escapeHtml(item.feedback.focus)}</p></div>
+      ${item.round === 1 && state.treatment ? `<div class="record-field"><span>我們理解到的內容</span><p>${escapeHtml(state.treatment.neutral_summary)}</p></div><div class="record-field"><span>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</span><ol>${(state.treatment.displayed_feedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
+      ${item.round === 2 && item.finalFeedback?.length ? `<div class="record-field"><span>修改後 idea 的 Feedback</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
   }
 
   function recordMarkup() {
     if (!state.participant) return `<div class="record-empty">尚未建立匿名體驗。</div>`;
-    const decision = state.round2Decision?.status === "skipped" ? "已選擇跳過第二輪" : state.submissions[1] ? "已完成兩輪" : "等待第二輪決定";
+    const decision = state.round2Decision?.status === "kept" ? "已保留 Version 0" : state.submissions[1] ? "已提交 Version 1" : "等待修改決定";
+    const emailForm = state.screen === "complete" ? `
+      <section class="email-record-card">
+        <h3>將結果傳送到電郵</h3>
+        <p>你的電郵會與本次提交記錄一起儲存，用於傳送結果。只有在你勾選下方選項後，我們才會用它傳送未來活動資訊。</p>
+        <label class="email-field" for="record-email">
+          <span>電郵地址</span>
+          <input id="record-email" type="email" maxlength="254" inputmode="email" autocomplete="email" placeholder="name@example.com" required>
+        </label>
+        <label class="outreach-consent" for="outreach-consent">
+          <input id="outreach-consent" type="checkbox">
+          <span>我同意接收 HKU I-School 未來活動和項目資訊（可選）</span>
+        </label>
+        <button class="button email-record-button" id="send-record-email" type="button">傳送到我的電郵</button>
+        <p class="email-record-status" id="email-record-status" role="status" aria-live="polite"></p>
+      </section>` : "";
     return `
       <div class="record-identity">
         <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
@@ -627,12 +642,52 @@
       <div class="record-rounds">
         ${submissionRecord(state.submissions[0])}
         ${submissionRecord(state.submissions[1])}
-      </div>`;
+      </div>
+      ${emailForm}`;
   }
 
   function openDataDialog() {
     preview.innerHTML = recordMarkup();
     dialog.showModal();
+    const sendButton = preview.querySelector("#send-record-email");
+    if (!sendButton) return;
+    sendButton.addEventListener("click", async () => {
+      const emailInput = preview.querySelector("#record-email");
+      const consentInput = preview.querySelector("#outreach-consent");
+      const statusNode = preview.querySelector("#email-record-status");
+      if (!emailInput.reportValidity()) return;
+      sendButton.disabled = true;
+      emailInput.disabled = true;
+      consentInput.disabled = true;
+      sendButton.textContent = "正在傳送…";
+      statusNode.textContent = "";
+      statusNode.classList.remove("is-error", "is-success");
+      try {
+        await apiRequest("/api/email-record", {
+          method: "POST",
+          timeoutMs: 20_000,
+          timeoutMessage: "電郵傳送等候時間過長，請稍後再試。",
+          body: JSON.stringify({
+            email: emailInput.value.trim(),
+            outreachConsent: consentInput.checked,
+          }),
+        });
+        sendButton.textContent = "已傳送";
+        statusNode.textContent = "已傳送，請檢查你的收件箱。";
+        statusNode.classList.add("is-success");
+      } catch (error) {
+        emailInput.disabled = false;
+        consentInput.disabled = false;
+        sendButton.disabled = false;
+        sendButton.textContent = "傳送到我的電郵";
+        statusNode.textContent = error.message === "Email delivery is not configured yet."
+          ? "電郵傳送服務尚未設定。"
+          : error.message === "The service is temporarily unavailable."
+            ? "未能傳送，請稍後再試。"
+            : error.message || "未能傳送，請稍後再試。";
+        statusNode.classList.add("is-error");
+      }
+    });
   }
 
   document.querySelector("#data-link").addEventListener("click", openDataDialog);
@@ -641,5 +696,8 @@
     navigator.clipboard?.writeText(state.participant.shortCode);
     showToast("匿名編號已複製");
   });
+  window.addEventListener("error", (event) => track("load_error", { message: String(event.message || "unknown").slice(0, 180) }));
+  window.addEventListener("unhandledrejection", (event) => track("load_error", { message: String(event.reason?.message || event.reason || "unknown").slice(0, 180) }));
+  window.addEventListener("pagehide", () => { if (state.screen !== "complete") track("participant_abandoned", { screen: state.screen }, true); });
   render();
 })();

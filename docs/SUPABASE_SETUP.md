@@ -30,7 +30,23 @@ Then run:
 
 `supabase/migrations/006_pitch_250_limit.sql`
 
-This adds the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field pitch, and storage for the 250-word/character limit while retaining compatibility with earlier split problem/solution records. Run migrations in filename order.
+Then run:
+
+`supabase/migrations/007_uncertain_assumption.sql`
+
+`supabase/migrations/008_randomized_feedback_experiment.sql`
+
+If the project already ran migration 008, also run the two repair migrations:
+
+`supabase/migrations/009_fix_participant_condition_constraint.sql`
+
+`supabase/migrations/010_fix_feedback_condition_ambiguity.sql`
+
+To enable optional result-email delivery and separately consented future outreach, run:
+
+`supabase/migrations/011_email_results_and_outreach_consent.sql`
+
+Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. These migrations add the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the locked five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking.
 
 ## 2. Collect the server credentials
 
@@ -54,6 +70,8 @@ In Vercel → project → Settings → Environment Variables, add these to Produ
 | `IP_HASH_SALT` | Another new random value (32+ characters) |
 | `OPENAI_API_KEY` | OpenAI project API key; server-side only |
 | `OPENAI_MODEL` | `gpt-6-sol` initially; evaluate before changing |
+| `RESEND_API_KEY` | Resend server API key; server-side only |
+| `EMAIL_FROM` | Sender using a domain verified in Resend, e.g. `Venture Engineering Lab <results@example.org>` |
 
 Generate the two random values locally with `openssl rand -base64 32`. Do not reuse either value.
 
@@ -71,7 +89,9 @@ npm run dev
 
 Open `http://localhost:3000` in a private browser window. The included local server runs both the static interface and the server-side API endpoint.
 
-For each language, submit a pitch and confirm in Supabase that `evaluation_status` is `completed`, the score and feedback fields are populated, and `model_name`, response IDs, token counts, and latency are recorded. A failed call stays as one `failed` row and can be retried; the unique participant/round constraint prevents duplicate submissions.
+To test emailing the completed record, add `RESEND_API_KEY` and `EMAIL_FROM` to `.env.local`, restart the local server, finish the experience and open **View my data record**. The email field is required only for sending the record; future-outreach consent is a separate optional checkbox and is never preselected.
+
+For each language, submit Version 0 and confirm in Supabase that `evaluation_status` is `completed`, the score and both matched feedback renderings are populated, and `model_name`, response ID, token counts, and latency are recorded. Confirm that the submission response is not returned until `condition` has been persisted as `inquiry` or `conclusion`, and that the participant page shows only the total score plus assigned text Feedback. A failed call stays as one `failed` row and can be retried; the unique participant/round constraint prevents duplicate submissions.
 
 ## 4. Verify before the event
 
@@ -80,7 +100,7 @@ For each language, submit a pitch and confirm in Supabase that `evaluation_statu
 3. Open `/admin.html`, enter `ADMIN_EXPORT_TOKEN`, and confirm counts.
 4. Test CSV export in Excel and Google Sheets.
 5. Submit and skip Round 2 on separate devices.
-6. Confirm the three conditions stay balanced.
+6. Confirm the two conditions stay balanced within participant type.
 7. Test iPhone Safari, Android Chrome, and WeChat's in-app browser.
 
 ## Security model
@@ -92,3 +112,5 @@ For each language, submit a pitch and confirm in Supabase that `evaluation_statu
 - Admin CSV/stats require a separate bearer token.
 - IP addresses are salted and hashed for rate limiting, never stored raw.
 - CSV cells beginning with formula characters are neutralized.
+- Result-email delivery is optional, and consent for future outreach is collected separately and never preselected.
+- Contact emails and consent timestamps are available only through the authenticated admin endpoint and CSV export; they are never exposed in the public leaderboard.

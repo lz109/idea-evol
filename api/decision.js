@@ -7,15 +7,16 @@ export default async function handler(request, response) {
     await rateLimit(request, "round2_decision", 8, 3600);
     const auth = participantAuth(request);
     const status = cleanText(request.body?.status, 20);
-    if (!["continued", "skipped"].includes(status)) {
-      const error = new Error("Decision must be continued or skipped");
+    if (!["revised", "kept"].includes(status)) {
+      const error = new Error("Decision must be revised or kept");
       error.status = 400;
       throw error;
     }
-    await rpc("record_round2_decision", {
+    await rpc("record_final_decision", {
       p_participant_id: auth.participantId,
       p_session_token_hash: auth.tokenHash,
-      p_status: status,
+      p_revision_taken: status === "revised",
+      p_decision_latency_ms: Math.max(0, Number(request.body?.decisionLatencyMs) || 0),
     });
     json(response, 200, { status, recordedAt: new Date().toISOString() });
   } catch (error) {

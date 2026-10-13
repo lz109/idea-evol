@@ -24,10 +24,26 @@
           shortCode: row.short_code,
           condition: row.condition,
           role: row.role,
+          ageGroup: row.age_group,
+          ventureExperience: row.prior_venture_experience,
+          aiUse: row.prior_ai_use,
           language: row.participant_language,
           createdAt: row.participant_created_at,
           decision: row.round2_decision || "pending",
           decidedAt: row.decided_at,
+          revisionTaken: row.revision_taken,
+          finalIdea: row.final_idea_text,
+          finalScore: row.score_total_final,
+          completionStatus: row.completion_status,
+          contactEmail: row.contact_email,
+          emailSentAt: row.email_record_sent_at,
+          outreachConsent: row.outreach_consent === true,
+          outreachConsentAt: row.outreach_consent_at,
+          survey: {
+            helpfulness: row.helpfulness, ownership: row.ownership, autonomy: row.autonomy,
+            confidence: row.confidence, threat: row.threat,
+            actionability: row.perceived_actionability, intentionToTest: row.intention_to_test,
+          },
           submissions: {},
         });
       }
@@ -42,10 +58,10 @@
     return `<section class="round-panel">
       <div class="round-title"><span>Round ${round}</span><strong>${escapeHtml(row.score)}<small>/100</small></strong></div>
       <div class="pitch-text-block"><span>Pitch</span><p>${escapeHtml(pitch)}</p></div>
-      <details class="admin-feedback"><summary>查看评分和反馈</summary>
-        <div class="admin-rubric"><span>清晰度 ${escapeHtml(row.clarity)}</span><span>相关性 ${escapeHtml(row.relevance)}</span><span>可行性 ${escapeHtml(row.feasibility)}</span></div>
-        <p><strong>Strength：</strong>${escapeHtml(row.feedback_strength)}</p>
-        <p><strong>Suggestions：</strong>${escapeHtml(row.feedback_focus)}</p>
+      <details class="admin-feedback"><summary>查看评分、诊断和反馈</summary>
+        <div class="admin-rubric"><span>用户问题 ${escapeHtml(row.problem_user_score)}</span><span>需要重要性 ${escapeHtml(row.need_significance_score)}</span><span>问题方案匹配 ${escapeHtml(row.problem_solution_fit_score)}</span><span>价值机制 ${escapeHtml(row.value_mechanism_score)}</span><span>可测试性 ${escapeHtml(row.testability_score)}</span></div>
+        <p><strong>What we understood：</strong>${escapeHtml(row.neutral_summary || "—")}</p>
+        <p><strong>实际显示的反馈：</strong>${escapeHtml(Array.isArray(row.displayed_feedback) ? row.displayed_feedback.join("\n") : row.displayed_feedback || "—")}</p>
       </details>
       <time>提交于 ${formatDate(row.submitted_at)}</time>
     </section>`;
@@ -55,10 +71,10 @@
     const query = document.querySelector("#submission-search").value.trim().toLowerCase();
     const condition = document.querySelector("#condition-filter").value;
     const roundStatus = document.querySelector("#round-filter").value;
-    const conditionLabels = { directive: "具体建议组", supportive: "鼓励引导组", question_led: "提问反思组" };
-    const decisionLabels = { continued: "已继续第二轮", skipped: "已跳过第二轮", pending: "尚未决定" };
+    const conditionLabels = { inquiry: "提问组", conclusion: "结论建议组" };
+    const decisionLabels = { continued: "已修改", skipped: "保留初稿", pending: "尚未决定" };
     const filtered = participants.filter((participant) => {
-      const searchable = [participant.shortCode, participant.role, ...Object.values(participant.submissions).flatMap((row) => [row.pitch_text, row.problem_text, row.solution_text])].join(" ").toLowerCase();
+      const searchable = [participant.shortCode, participant.role, participant.contactEmail, participant.finalIdea, ...Object.values(participant.submissions).flatMap((row) => [row.pitch_text, row.problem_text, row.solution_text])].join(" ").toLowerCase();
       return (!query || searchable.includes(query)) && (!condition || participant.condition === condition) && (!roundStatus || participant.decision === roundStatus);
     });
     document.querySelector("#participant-result-count").textContent = `${filtered.length} 位参与者`;
@@ -68,8 +84,11 @@
           <div><span class="participant-code">${escapeHtml(participant.shortCode)}</span><span class="participant-role">${escapeHtml(participant.role)}</span></div>
           <div class="participant-tags"><span>${escapeHtml(conditionLabels[participant.condition] || participant.condition)}</span><span class="decision-${escapeHtml(participant.decision)}">${escapeHtml(decisionLabels[participant.decision])}</span></div>
         </header>
-        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span></div>
+        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>年龄：${escapeHtml(participant.ageGroup || "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>AI 使用：${escapeHtml(participant.aiUse || "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
         <div class="rounds-grid">${submissionPanel(1, participant.submissions[1])}${submissionPanel(2, participant.submissions[2])}</div>
+        <details class="admin-feedback"><summary>查看最终版本</summary>
+          <div class="pitch-text-block"><span>Final idea · ${escapeHtml(participant.finalScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
+        </details>
       </article>`).join("") : `<div class="empty-results"><strong>没有符合条件的参与者</strong><p>请调整搜索词或筛选条件。</p></div>`;
   }
 
@@ -91,11 +110,13 @@
     const stats = await statsResponse.json();
     const cards = [
       ["参与者", stats.participants], ["第一轮提交", stats.round1Submissions],
-      ["第二轮提交", stats.round2Submissions], ["跳过第二轮", stats.skippedRound2],
-      ["第一轮平均分", stats.averageRound1Score ?? "—"], ["第二轮平均分", stats.averageRound2Score ?? "—"],
+      ["Version 1 提交", stats.round2Submissions], ["保留 Version 0", stats.skippedRound2],
+      ["待随机分组", stats.pendingAssignment], ["第一轮平均分", stats.averageRound1Score ?? "—"], ["第二轮平均分", stats.averageRound2Score ?? "—"],
+      ["已收集邮箱", participants.filter((item) => item.contactEmail).length],
+      ["同意未来联系", participants.filter((item) => item.outreachConsent).length],
     ];
     document.querySelector("#stats-grid").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value ?? 0}</strong></div>`).join("");
-    const labels = { directive: "具体建议组", supportive: "鼓励引导组", question_led: "提问反思组" };
+    const labels = { inquiry: "提问组", conclusion: "结论建议组" };
     document.querySelector("#condition-stats").innerHTML = Object.entries(labels).map(([key, label]) => `<div><span>${label}</span><strong>${stats.conditions?.[key] || 0}</strong></div>`).join("");
     document.querySelector("#updated-at").textContent = `最后更新：${new Date().toLocaleString()}`;
     login.classList.add("hidden");
