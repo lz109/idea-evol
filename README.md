@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `008_randomized_feedback_experiment.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `012_global_balanced_randomization.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 ## 已包含
 

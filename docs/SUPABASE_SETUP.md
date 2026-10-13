@@ -46,6 +46,12 @@ To enable optional result-email delivery and separately consented future outreac
 
 `supabase/migrations/011_email_results_and_outreach_consent.sql`
 
+To balance Inquiry and Conclusion assignments across the full event cohort rather than within participant-role strata, run:
+
+`supabase/migrations/012_global_balanced_randomization.sql`
+
+Migration 012 does not change existing assignments. Before the live event, remove all test participants and their cascading records so the production cohort starts at 0 Inquiry / 0 Conclusion. With a clean cohort, every completed pair is split across the two conditions; an odd-sized assigned cohort differs by at most one.
+
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. These migrations add the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the locked five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking.
 
 ## 2. Collect the server credentials
