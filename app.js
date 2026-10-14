@@ -155,7 +155,6 @@
           <div class="language-step">
             <div class="language-step-head">
               <strong>選擇你的體驗語言</strong>
-              <span>Feedback 將使用你選擇的語言</span>
             </div>
             <div class="language-options" role="radiogroup" aria-label="選擇語言">
               <label class="language-option"><input type="radio" name="interface-language" value="zh-Hans" ${selectedLanguage === "zh-Hans" ? "checked" : ""}><span>简体中文</span></label>
@@ -170,7 +169,7 @@
             <input id="consent" type="checkbox" />
             <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
           </label>
-          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。完成後可選擇提供電郵收取結果；如提供，電郵會與本次記錄關聯。</p>
+          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。完成後可選擇提供電郵並同意接收未來活動資訊；如提供，電郵會與本次記錄關聯。</p>
           <button id="welcome-next" class="button" type="button" disabled>開始體驗 <span aria-hidden="true">→</span></button>
         </div>
       </section>`;
@@ -202,21 +201,11 @@
       <section class="screen instructions-screen">
         <div class="instructions-head">
           <p class="eyebrow">Instructions · 參與說明</p>
-          <h2>開始前，先了解這個體驗。</h2>
-          <p class="lead">我們設計這個 Pitch Challenge，幫助你把一個初步想法說清楚、取得 Feedback，並嘗試把它改得更有說服力。</p>
-        </div>
-        <div class="game-intro-grid">
-          <article class="game-intro-card"><span>01 · Why pitch?</span><h3>讓別人看見你的想法</h3><p>Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。</p></article>
-          <article class="game-intro-card"><span>02 · Our vision</span><h3>從 idea 到 impact</h3><p>透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。</p></article>
-          <article class="game-intro-card prize"><span>03 · The challenge</span><h3>挑戰 75 分，贏取獎品</h3><p>提交一段最多 200 字的 idea，查看總分和 Feedback。你可以選擇修改一次或保留原版；達到 75 分後可向現場工作人員領獎。</p></article>
-        </div>
-        <div class="participation-card">
-          <p class="eyebrow">How to participate</p>
-          <ol class="participation-steps">
-            <li><strong>寫出 Pitch</strong><span>先 identify 一個真實問題，再說明你的 solution。</span></li>
-            <li><strong>查看分數與 Feedback</strong><span>系統使用統一標準評分，並按隨機分組顯示相應的文字 Feedback。</span></li>
-            <li><strong>選擇是否修改</strong><span>你可以修改並提交 Version 1，也可以保留 Version 0。</span></li>
-          </ol>
+          <div class="challenge-summary-card">
+            <h2>Pitch Challenge 活動指南</h2>
+            <p>歡迎參加 Pitch Challenge！請提交一個你自己的創意，簡要說明你發現的問題以及提出的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇根據 Feedback 修改和完善你的 idea。完成挑戰後，如果你的最終得分達到 75 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
+            <p class="challenge-note">請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。</p>
+          </div>
         </div>
         <div class="sticky-action"><button id="instructions-next" class="button" type="button">我明白了，開始挑戰 <span aria-hidden="true">→</span></button></div>
       </section>`;
@@ -319,19 +308,17 @@
         <div class="writing-guide" aria-label="寫作提示">
           <p class="eyebrow">寫作提示</p>
           <ul>
-            <li>誰正在經歷這個問題？</li>
-            <li>發生了什麼？為什麼重要？</li>
-            <li>人們目前怎樣處理？還缺少什麼？</li>
-            <li>你提出的解決方案是什麼？</li>
-            <li>這個方案會怎樣改善現況？</li>
+            <li><strong>用戶：</strong>誰會使用你的方案，或從中受益？</li>
+            <li><strong>痛點：</strong>他們遇到了什麼具體問題，為什麼值得解決？</li>
+            <li><strong>解決方案：</strong>你的想法將如何解決這個問題？</li>
+            <li><strong>價值創造：</strong>你的方案會帶來什麼改善或價值？</li>
           </ul>
         </div>
         <div class="field">
           <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 200 字</span></label>
           <textarea id="pitch" class="pitch-textarea" maxlength="2000">${escapeHtml(state.draft.pitch || "")}</textarea>
-          <div class="counter-row"><span>內容非空即可提交</span><span id="pitch-count" class="count">0 / 200 字</span></div>
+          <div class="counter-row counter-row-end"><span id="pitch-count" class="count">0 / 200 字</span></div>
         </div>
-        <p class="compose-footer-note">專注於想法本身。你不需要寫出一篇精心修飾的商業 Pitch。</p>
         <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>${isSecond ? "提交最終版本" : "提交 Version 0"} <span aria-hidden="true">↗</span></button></div>
       </section>`;
 
@@ -620,17 +607,13 @@
     const decision = state.round2Decision?.status === "kept" ? "已保留 Version 0" : state.submissions[1] ? "已提交 Version 1" : "等待修改決定";
     const emailForm = state.screen === "complete" ? `
       <section class="email-record-card">
-        <h3>將結果傳送到電郵</h3>
-        <p>你的電郵會與本次提交記錄一起儲存，用於傳送結果。只有在你勾選下方選項後，我們才會用它傳送未來活動資訊。</p>
+        <h3>接收未來活動資訊</h3>
+        <p>填寫電郵並點擊下方按鈕，即表示你同意 HKU I-School 使用該電郵向你傳送未來活動和項目資訊。你可以不填寫，且不會影響本次體驗。</p>
         <label class="email-field" for="record-email">
           <span>電郵地址</span>
           <input id="record-email" type="email" maxlength="254" inputmode="email" autocomplete="email" placeholder="name@example.com" required>
         </label>
-        <label class="outreach-consent" for="outreach-consent">
-          <input id="outreach-consent" type="checkbox">
-          <span>我同意接收 HKU I-School 未來活動和項目資訊（可選）</span>
-        </label>
-        <button class="button email-record-button" id="send-record-email" type="button">傳送到我的電郵</button>
+        <button class="button email-record-button" id="save-contact-email" type="button">儲存電郵並接收未來活動資訊</button>
         <p class="email-record-status" id="email-record-status" role="status" aria-live="polite"></p>
       </section>` : "";
     return `
@@ -649,42 +632,34 @@
   function openDataDialog() {
     preview.innerHTML = recordMarkup();
     dialog.showModal();
-    const sendButton = preview.querySelector("#send-record-email");
-    if (!sendButton) return;
-    sendButton.addEventListener("click", async () => {
+    const saveButton = preview.querySelector("#save-contact-email");
+    if (!saveButton) return;
+    saveButton.addEventListener("click", async () => {
       const emailInput = preview.querySelector("#record-email");
-      const consentInput = preview.querySelector("#outreach-consent");
       const statusNode = preview.querySelector("#email-record-status");
       if (!emailInput.reportValidity()) return;
-      sendButton.disabled = true;
+      saveButton.disabled = true;
       emailInput.disabled = true;
-      consentInput.disabled = true;
-      sendButton.textContent = "正在傳送…";
+      saveButton.textContent = "正在儲存…";
       statusNode.textContent = "";
       statusNode.classList.remove("is-error", "is-success");
       try {
-        await apiRequest("/api/email-record", {
+        await apiRequest("/api/contact-email", {
           method: "POST",
           timeoutMs: 20_000,
-          timeoutMessage: "電郵傳送等候時間過長，請稍後再試。",
-          body: JSON.stringify({
-            email: emailInput.value.trim(),
-            outreachConsent: consentInput.checked,
-          }),
+          timeoutMessage: "電郵儲存等候時間過長，請稍後再試。",
+          body: JSON.stringify({ email: emailInput.value.trim() }),
         });
-        sendButton.textContent = "已傳送";
-        statusNode.textContent = "已傳送，請檢查你的收件箱。";
+        saveButton.textContent = "已儲存";
+        statusNode.textContent = "電郵已儲存，謝謝你！";
         statusNode.classList.add("is-success");
       } catch (error) {
         emailInput.disabled = false;
-        consentInput.disabled = false;
-        sendButton.disabled = false;
-        sendButton.textContent = "傳送到我的電郵";
-        statusNode.textContent = error.message === "Email delivery is not configured yet."
-          ? "電郵傳送服務尚未設定。"
-          : error.message === "The service is temporarily unavailable."
-            ? "未能傳送，請稍後再試。"
-            : error.message || "未能傳送，請稍後再試。";
+        saveButton.disabled = false;
+        saveButton.textContent = "儲存電郵並接收未來活動資訊";
+        statusNode.textContent = error.message === "The service is temporarily unavailable."
+          ? "未能儲存，請稍後再試。"
+          : error.message || "未能儲存，請稍後再試。";
         statusNode.classList.add("is-error");
       }
     });

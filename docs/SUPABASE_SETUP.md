@@ -42,7 +42,7 @@ If the project already ran migration 008, also run the two repair migrations:
 
 `supabase/migrations/010_fix_feedback_condition_ambiguity.sql`
 
-To enable optional result-email delivery and separately consented future outreach, run:
+To add the contact-email fields and authenticated admin contact view, run:
 
 `supabase/migrations/011_email_results_and_outreach_consent.sql`
 
@@ -51,6 +51,10 @@ To balance Inquiry and Conclusion assignments across the full event cohort rathe
 `supabase/migrations/012_global_balanced_randomization.sql`
 
 Migration 012 does not change existing assignments. Before the live event, remove all test participants and their cascading records so the production cohort starts at 0 Inquiry / 0 Conclusion. With a clean cohort, every completed pair is split across the two conditions; an odd-sized assigned cohort differs by at most one.
+
+To collect an optional email through an affirmative future-outreach consent button without sending email, run:
+
+`supabase/migrations/013_outreach_contact_only.sql`
 
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. These migrations add the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the locked five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking.
 
@@ -76,8 +80,6 @@ In Vercel → project → Settings → Environment Variables, add these to Produ
 | `IP_HASH_SALT` | Another new random value (32+ characters) |
 | `OPENAI_API_KEY` | OpenAI project API key; server-side only |
 | `OPENAI_MODEL` | `gpt-6-sol` initially; evaluate before changing |
-| `RESEND_API_KEY` | Resend server API key; server-side only |
-| `EMAIL_FROM` | Sender using a domain verified in Resend, e.g. `Venture Engineering Lab <results@example.org>` |
 
 Generate the two random values locally with `openssl rand -base64 32`. Do not reuse either value.
 
@@ -95,7 +97,7 @@ npm run dev
 
 Open `http://localhost:3000` in a private browser window. The included local server runs both the static interface and the server-side API endpoint.
 
-To test emailing the completed record, add `RESEND_API_KEY` and `EMAIL_FROM` to `.env.local`, restart the local server, finish the experience and open **View my data record**. The email field is required only for sending the record; future-outreach consent is a separate optional checkbox and is never preselected.
+To test optional outreach contact collection, run migration 013, restart the local server, finish the experience and open **View my data record**. Entering an email is optional; selecting the affirmative save button records the email and consent timestamp but does not send an email.
 
 For each language, submit Version 0 and confirm in Supabase that `evaluation_status` is `completed`, the score and both matched feedback renderings are populated, and `model_name`, response ID, token counts, and latency are recorded. Confirm that the submission response is not returned until `condition` has been persisted as `inquiry` or `conclusion`, and that the participant page shows only the total score plus assigned text Feedback. A failed call stays as one `failed` row and can be retried; the unique participant/round constraint prevents duplicate submissions.
 
@@ -118,5 +120,5 @@ For each language, submit Version 0 and confirm in Supabase that `evaluation_sta
 - Admin CSV/stats require a separate bearer token.
 - IP addresses are salted and hashed for rate limiting, never stored raw.
 - CSV cells beginning with formula characters are neutralized.
-- Result-email delivery is optional, and consent for future outreach is collected separately and never preselected.
+- Contact collection is optional. The affirmative save button records explicit consent for future outreach and does not send an email.
 - Contact emails and consent timestamps are available only through the authenticated admin endpoint and CSV export; they are never exposed in the public leaderboard.
