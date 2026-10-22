@@ -11,9 +11,23 @@
   const dialog = document.querySelector("#data-dialog");
   const preview = document.querySelector("#data-preview");
 
-  let state = loadState();
   let toastTimer;
   let draftSaveTimer;
+  let surveySaveTimer;
+
+  const FEEDBACK_SURVEY_KEYS = ["useful", "fair", "acceptance", "improvementWillingness", "understood"];
+
+  function blankFeedbackSurvey() {
+    return {
+      answers: Object.fromEntries(FEEDBACK_SURVEY_KEYS.map((key) => [key, null])),
+      destination: null,
+      shownAt: null,
+      completedAt: null,
+      lastExitedAt: null,
+    };
+  }
+
+  let state = loadState();
 
   function blankState() {
     return {
@@ -26,6 +40,7 @@
       round2Decision: null,
       treatment: null,
       feedbackShownAt: null,
+      feedbackSurvey: blankFeedbackSurvey(),
     };
   }
 
@@ -47,6 +62,13 @@
         delete saved.draft.assumption;
         if (!Number.isFinite(saved.draft.editEvents)) saved.draft.editEvents = 0;
         if (!Number.isFinite(saved.draft.submissionAttempts)) saved.draft.submissionAttempts = 0;
+        const survey = saved.feedbackSurvey || blankFeedbackSurvey();
+        survey.answers = Object.fromEntries(FEEDBACK_SURVEY_KEYS.map((key) => {
+          const value = Number(survey.answers?.[key]);
+          return [key, Number.isInteger(value) && value >= 1 && value <= 5 ? value : null];
+        }));
+        survey.destination = ["round2score", "complete"].includes(survey.destination) ? survey.destination : null;
+        saved.feedbackSurvey = survey;
         localStorage.setItem(LANGUAGE_KEY, saved.language);
         if (saved.screen === "loading") saved.screen = "compose";
         return saved;
@@ -203,7 +225,7 @@
           <p class="eyebrow">Instructions · 參與說明</p>
           <div class="challenge-summary-card">
             <h2>Pitch Challenge 活動指南</h2>
-            <p>歡迎參加 Pitch Challenge！請提交一個你自己的創意，簡要說明你發現的問題以及提出的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇根據 Feedback 修改和完善你的 idea。完成挑戰後，如果你的最終得分達到 75 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
+            <p>歡迎參加 Pitch Challenge！請提交一個你自己的創意，簡要說明你發現的問題以及提出的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 75 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
             <p class="challenge-note">請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。</p>
           </div>
         </div>
@@ -296,15 +318,16 @@
   function renderCompose() {
     const round = state.draft.round;
     const isSecond = round === 2;
+    const isNewIdea = isSecond && state.draft.mode === "new";
     app.innerHTML = `
       <section class="screen">
         ${progress(isSecond ? 4 : 2, isSecond ? "最終版本" : "Version 0 · 初稿")}
         <div class="composer-head">
-          <p class="eyebrow">${isSecond ? "Revision · Version 1" : "First draft · Version 0"}</p>
-          <h2>${isSecond ? "修改你的 idea" : "你的 idea 是什麼？"}</h2>
-          <p class="lead">${isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 200 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
+          <p class="eyebrow">${isNewIdea ? "New idea · Version 1" : isSecond ? "Revision · Version 1" : "First draft · Version 0"}</p>
+          <h2>${isNewIdea ? "提交一個全新的 idea" : isSecond ? "修改你的 idea" : "你的 idea 是什麼？"}</h2>
+          <p class="lead">${isNewIdea ? "從空白開始寫另一個想法，然後提交最終版本。" : isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 200 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
         </div>
-        ${isSecond ? draftSummary() : ""}
+        ${isSecond && !isNewIdea ? draftSummary() : ""}
         <div class="writing-guide" aria-label="寫作提示">
           <p class="eyebrow">寫作提示</p>
           <ul>
@@ -385,7 +408,7 @@
         state.feedbackShownAt = now();
         state.screen = "treatment";
       } else {
-        state.screen = "round2score";
+        beginFeedbackSurvey("round2score");
       }
       saveState();
       track(round === 1 ? "idea_v0_submitted" : "idea_v1_submitted", { wordCount: textLength(state.draft.pitch), editEvents: state.draft.editEvents });
@@ -487,38 +510,184 @@
       <div class="score-hero score-only"><div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>獎品門檻：75/100</p></div></div>
       <div class="feedback-card neutral-feedback"><span class="tag">我們理解到的內容</span><p>${escapeHtml(treatment.neutral_summary)}</p></div>
       <div class="feedback-card treatment-feedback"><span class="tag">${escapeHtml(feedbackHeading(treatment.feedback_heading))}</span><ol>${(treatment.displayed_feedback || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></div>
-      <div class="revision-question"><h3>你想根據 Feedback 修改你的 idea 嗎？</h3></div>
-      <div class="equal-actions"><button id="revise-idea" class="button secondary" type="button">修改我的 idea</button><button id="keep-idea" class="button secondary" type="button">保留目前的 idea</button></div>
+      <div class="revision-question"><h3>接下來，你想如何繼續？</h3><p>你可以根據 Feedback 改進目前的 idea，也可以從頭提交一個全新的 idea。</p></div>
+      <div class="decision-options">
+        <button id="revise-idea" class="decision-option" type="button"><strong>修改目前的 idea</strong><span>帶入第一版內容，在原有基礎上修改。</span></button>
+        <button id="new-idea" class="decision-option" type="button"><strong>提交全新的 idea</strong><span>從空白開始，提交另一個想法。</span></button>
+        <button id="keep-idea" class="decision-option" type="button"><strong>保留目前的 idea</strong><span>不提交第二版，以目前版本完成挑戰。</span></button>
+      </div>
     </section>`;
     track("feedback_rendered");
     track("score_viewed", { score: item.score });
-    const decide = async (revised) => {
-      document.querySelectorAll(".equal-actions button").forEach((button) => { button.disabled = true; });
+    const decide = async (mode) => {
+      document.querySelectorAll(".decision-options button").forEach((button) => { button.disabled = true; });
       const decisionLatencyMs = Math.max(0, new Date() - new Date(state.feedbackShownAt));
-      try { await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: revised ? "revised" : "kept", decisionLatencyMs }) }); }
-      catch (error) { if (!isLocalPreview()) { document.querySelectorAll(".equal-actions button").forEach((button) => { button.disabled = false; }); showToast(error.message); return; } }
-      state.round2Decision = { status: revised ? "revised" : "kept", decidedAt: now(), decisionLatencyMs };
+      try { await apiRequest("/api/decision", { method: "POST", body: JSON.stringify({ status: mode, decisionLatencyMs }) }); }
+      catch (error) { if (!isLocalPreview()) { document.querySelectorAll(".decision-options button").forEach((button) => { button.disabled = false; }); showToast(error.message); return; } }
+      state.round2Decision = { status: mode, decidedAt: now(), decisionLatencyMs };
       track("feedback_view_duration", { milliseconds: decisionLatencyMs });
-      track(revised ? "revision_selected" : "keep_selected", { decisionLatencyMs });
-      if (revised) {
+      track(mode === "revised" ? "revision_selected" : mode === "new" ? "new_idea_selected" : "keep_selected", { decisionLatencyMs });
+      if (mode !== "kept") {
         const first = state.submissions[0];
-        state.draft = { round: 2, pitch: submissionPitch(first), startedAt: now(), editEvents: 0, submissionAttempts: 0 };
-        state.screen = "compose"; track("idea_v1_started");
-      } else { state.screen = "complete"; track("experiment_completed"); }
+        state.draft = { round: 2, mode, pitch: mode === "new" ? "" : submissionPitch(first), startedAt: now(), editEvents: 0, submissionAttempts: 0 };
+        state.screen = "compose"; track("idea_v1_started", { mode });
+      } else { beginFeedbackSurvey("complete"); }
       saveState(); render();
     };
-    document.querySelector("#revise-idea").addEventListener("click", () => decide(true));
-    document.querySelector("#keep-idea").addEventListener("click", () => decide(false));
+    document.querySelector("#revise-idea").addEventListener("click", () => decide("revised"));
+    document.querySelector("#new-idea").addEventListener("click", () => decide("new"));
+    document.querySelector("#keep-idea").addEventListener("click", () => decide("kept"));
+  }
+
+  function beginFeedbackSurvey(destination) {
+    if (!state.feedbackSurvey) state.feedbackSurvey = blankFeedbackSurvey();
+    state.feedbackSurvey.destination = destination;
+    state.screen = "feedbackSurvey";
+  }
+
+  function surveyAnswersPayload() {
+    return Object.fromEntries(FEEDBACK_SURVEY_KEYS.map((key) => [key, state.feedbackSurvey?.answers?.[key] ?? null]));
+  }
+
+  function saveFeedbackSurvey(action, keepalive = false) {
+    return apiRequest("/api/survey", {
+      method: "POST",
+      body: JSON.stringify({ action, answers: surveyAnswersPayload() }),
+      keepalive,
+      timeoutMs: keepalive ? 8_000 : 20_000,
+      timeoutMessage: "問卷儲存等候時間過長，請再試一次。",
+    });
+  }
+
+  function renderFeedbackSurvey() {
+    const survey = state.feedbackSurvey || blankFeedbackSurvey();
+    state.feedbackSurvey = survey;
+    const questions = [
+      ["useful", "這些 Feedback 對我有幫助。"],
+      ["fair", "這些 Feedback 是公平的。"],
+      ["acceptance", "我接受這些 Feedback。"],
+      ["improvementWillingness", "我願意進一步改進我的 idea。"],
+      ["understood", "我理解了 Feedback 的主要內容。"],
+    ];
+    const scale = ["非常不同意", "不同意", "既不同意也不反對", "同意", "非常同意"];
+    const hasPartialAnswers = FEEDBACK_SURVEY_KEYS.some((key) => survey.answers[key] !== null);
+    app.innerHTML = `
+      <section class="screen survey-screen">
+        ${progress(5, "Feedback perception 問卷")}
+        <div class="composer-head">
+          <p class="eyebrow">Feedback survey</p>
+          <h2>請評價你收到的 Feedback</h2>
+          <p class="lead">請評價你在第一輪後收到的書面 AI Feedback，而不是你的數字分數。</p>
+        </div>
+        <div class="survey-scale-key" aria-label="1 至 5 分選項說明">
+          ${scale.map((label, index) => `<span><strong>${index + 1}</strong>${label}</span>`).join("")}
+        </div>
+        <form id="feedback-survey-form" novalidate>
+          <div class="survey-questions">
+            ${questions.map(([key, question], questionIndex) => `
+              <fieldset class="survey-question" data-survey-question="${key}">
+                <legend><span>${questionIndex + 1}</span>${question}</legend>
+                <div class="likert-options">
+                  ${scale.map((label, index) => {
+                    const value = index + 1;
+                    return `<label><input type="radio" name="${key}" value="${value}" ${survey.answers[key] === value ? "checked" : ""}><span aria-hidden="true">${value}</span><span class="sr-only">${label}</span></label>`;
+                  }).join("")}
+                </div>
+                <p class="survey-error ${hasPartialAnswers && survey.answers[key] === null ? "show" : ""}" role="alert">請回答此問題以繼續。</p>
+              </fieldset>`).join("")}
+          </div>
+          <div class="sticky-action"><button id="survey-continue" class="button" type="submit" disabled>繼續 <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>`;
+
+    if (!survey.shownAt) survey.shownAt = now();
+    saveState();
+    saveFeedbackSurvey("shown").catch(() => {});
+
+    const form = document.querySelector("#feedback-survey-form");
+    const continueButton = document.querySelector("#survey-continue");
+    const updateValidation = (showMissing) => {
+      const complete = FEEDBACK_SURVEY_KEYS.every((key) => survey.answers[key] !== null);
+      continueButton.disabled = !complete;
+      FEEDBACK_SURVEY_KEYS.forEach((key) => {
+        const fieldset = form.querySelector(`[data-survey-question="${key}"]`);
+        fieldset.classList.toggle("is-missing", showMissing && survey.answers[key] === null);
+        fieldset.querySelector(".survey-error").classList.toggle("show", showMissing && survey.answers[key] === null);
+      });
+      return complete;
+    };
+    updateValidation(hasPartialAnswers);
+
+    form.addEventListener("change", (event) => {
+      const key = event.target.name;
+      if (!FEEDBACK_SURVEY_KEYS.includes(key)) return;
+      survey.answers[key] = Number(event.target.value);
+      saveState();
+      updateValidation(true);
+      clearTimeout(surveySaveTimer);
+      surveySaveTimer = setTimeout(() => saveFeedbackSurvey("save").catch(() => {}), 250);
+    });
+
+    apiRequest("/api/survey", { method: "GET", timeoutMs: 12_000 }).then((remote) => {
+      const remoteKeys = {
+        useful: "useful",
+        fair: "fair",
+        acceptance: "acceptance",
+        improvementWillingness: "improvement_willingness",
+        understood: "understood",
+      };
+      FEEDBACK_SURVEY_KEYS.forEach((key) => {
+        const value = Number(remote?.[remoteKeys[key]]);
+        if (survey.answers[key] === null && Number.isInteger(value) && value >= 1 && value <= 5) {
+          survey.answers[key] = value;
+          const input = form.querySelector(`input[name="${key}"][value="${value}"]`);
+          if (input) input.checked = true;
+        }
+      });
+      if (remote?.shown_at && !survey.shownAt) survey.shownAt = remote.shown_at;
+      if (remote?.completed_at) survey.completedAt = remote.completed_at;
+      saveState();
+      const hasAnswers = FEEDBACK_SURVEY_KEYS.some((key) => survey.answers[key] !== null);
+      updateValidation(hasAnswers);
+      if (remote?.survey_status === "completed" && FEEDBACK_SURVEY_KEYS.every((key) => survey.answers[key] !== null)) {
+        state.screen = survey.destination === "round2score" ? "round2score" : "complete";
+        saveState();
+        render();
+      }
+    }).catch(() => {});
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!updateValidation(true)) return;
+      continueButton.disabled = true;
+      continueButton.textContent = "正在儲存…";
+      form.querySelectorAll("input").forEach((input) => { input.disabled = true; });
+      try {
+        await saveFeedbackSurvey("complete");
+        survey.completedAt = now();
+        const destination = survey.destination === "round2score" ? "round2score" : "complete";
+        state.screen = destination;
+        saveState();
+        if (destination === "complete") track("experiment_completed");
+        render();
+      } catch (error) {
+        form.querySelectorAll("input").forEach((input) => { input.disabled = false; });
+        continueButton.innerHTML = `繼續 <span aria-hidden="true">→</span>`;
+        updateValidation(true);
+        showToast(error.message);
+      }
+    });
   }
 
   function renderRound2Score() {
     const [first, second] = state.submissions;
     const gain = second.score - first.score;
+    const isNewIdea = state.round2Decision?.status === "new";
     app.innerHTML = `<section class="screen">
       ${progress(5, "Round 2 結果")}
       <p class="eyebrow">Final score · Round 2</p><h2>你的最終分數</h2>
-      <div class="score-hero score-only"><div class="score-ring" style="--score:${second.score}"><div class="score-value">${second.score}<small>/100</small></div></div><div class="score-copy"><p>Round 2 分數</p><p>相較 Round 1：${gain >= 0 ? "+" : ""}${gain} 分</p></div></div>
-      <div class="feedback-card treatment-feedback final-feedback"><span class="tag">修改後 idea 的 Feedback</span><ol>${(second.finalFeedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${second.score}"><div class="score-value">${second.score}<small>/100</small></div></div><div class="score-copy"><p>Round 2 分數</p><p><span>${isNewIdea ? "與 Round 1 idea 相比" : "相較 Round 1"}</span>：<span>${gain >= 0 ? "+" : ""}${gain} 分</span></p></div></div>
+      <div class="feedback-card treatment-feedback final-feedback"><span class="tag">${isNewIdea ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${(second.finalFeedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>
       <div class="sticky-action"><button id="finish-experience" class="button" type="button">完成體驗 <span aria-hidden="true">→</span></button></div>
     </section>`;
     document.querySelector("#finish-experience").addEventListener("click", () => {
@@ -537,8 +706,19 @@
           <div class="complete-icon">✓</div>
           <p class="eyebrow">Experience complete</p>
           <h2>體驗已完成！</h2>
-          <p class="lead">${kept ? "你保留了 Version 0；它已儲存為最終版本。" : "你的 Version 0 和 Version 1 已經以匿名編號配對記錄。"}</p>
+          <p class="lead">${kept ? "你保留了 Version 0；它已儲存為最終版本。" : state.round2Decision?.status === "new" ? "你的 Version 0 和全新 idea 已經以匿名編號配對記錄。" : "你的 Version 0 和 Version 1 已經以匿名編號配對記錄。"}</p>
         </div>
+        <section class="submitted-ideas-card">
+          <h3>你提交的 idea</h3>
+          <article class="submitted-idea">
+            <span>Version 0</span>
+            <p>${escapeHtml(submissionPitch(first))}</p>
+          </article>
+          ${second ? `<article class="submitted-idea">
+            <span>${state.round2Decision?.status === "new" ? "Version 1 · 全新 idea" : "Version 1 · 修改版"}</span>
+            <p>${escapeHtml(submissionPitch(second))}</p>
+          </article>` : ""}
+        </section>
         ${kept ? `
           <div class="single-result"><span>最終分數</span><strong>${first.score}</strong><p>最終版本：Version 0</p></div>
         ` : `
@@ -567,6 +747,7 @@
       compose: renderCompose,
       loading: renderLoading,
       treatment: renderTreatment,
+      feedbackSurvey: renderFeedbackSurvey,
       round2score: renderRound2Score,
       complete: renderComplete,
     };
@@ -582,6 +763,7 @@
       submissions: state.submissions,
       draft: state.draft,
       round2Decision: state.round2Decision,
+      feedbackSurvey: state.feedbackSurvey,
       interfaceLanguage: interfaceLanguage(),
     };
   }
@@ -597,14 +779,14 @@
       <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
       <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
       ${item.round === 1 && state.treatment ? `<div class="record-field"><span>我們理解到的內容</span><p>${escapeHtml(state.treatment.neutral_summary)}</p></div><div class="record-field"><span>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</span><ol>${(state.treatment.displayed_feedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
-      ${item.round === 2 && item.finalFeedback?.length ? `<div class="record-field"><span>修改後 idea 的 Feedback</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
+      ${item.round === 2 && item.finalFeedback?.length ? `<div class="record-field"><span>${state.round2Decision?.status === "new" ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
   }
 
   function recordMarkup() {
     if (!state.participant) return `<div class="record-empty">尚未建立匿名體驗。</div>`;
-    const decision = state.round2Decision?.status === "kept" ? "已保留 Version 0" : state.submissions[1] ? "已提交 Version 1" : "等待修改決定";
+    const decision = state.round2Decision?.status === "kept" ? "已保留 Version 0" : state.round2Decision?.status === "new" && state.submissions[1] ? "已提交全新 idea" : state.submissions[1] ? "已提交 Version 1" : "等待修改決定";
     const emailForm = state.screen === "complete" ? `
       <section class="email-record-card">
         <h3>接收未來活動資訊</h3>
@@ -616,6 +798,20 @@
         <button class="button email-record-button" id="save-contact-email" type="button">儲存電郵並接收未來活動資訊</button>
         <p class="email-record-status" id="email-record-status" role="status" aria-live="polite"></p>
       </section>` : "";
+    const survey = state.feedbackSurvey || blankFeedbackSurvey();
+    const surveyLabels = {
+      useful: "The feedback was useful.",
+      fair: "The feedback was fair.",
+      acceptance: "I accept this feedback.",
+      improvementWillingness: "I am willing to improve my idea further.",
+      understood: "I understood the main points of the feedback.",
+    };
+    const surveyRecord = survey.shownAt ? `
+      <details class="record-survey">
+        <summary>Feedback perception 問卷</summary>
+        <ol>${FEEDBACK_SURVEY_KEYS.map((key) => `<li><span>${surveyLabels[key]}</span><strong>${survey.answers[key] ?? "—"}/5</strong></li>`).join("")}</ol>
+        <p>${survey.completedAt ? `已完成：${formatRecordDate(survey.completedAt)}` : survey.lastExitedAt ? `未完成；最後退出：${formatRecordDate(survey.lastExitedAt)}` : "尚未完成"}</p>
+      </details>` : "";
     return `
       <div class="record-identity">
         <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
@@ -626,6 +822,7 @@
         ${submissionRecord(state.submissions[0])}
         ${submissionRecord(state.submissions[1])}
       </div>
+      ${surveyRecord}
       ${emailForm}`;
   }
 
@@ -673,6 +870,13 @@
   });
   window.addEventListener("error", (event) => track("load_error", { message: String(event.message || "unknown").slice(0, 180) }));
   window.addEventListener("unhandledrejection", (event) => track("load_error", { message: String(event.reason?.message || event.reason || "unknown").slice(0, 180) }));
-  window.addEventListener("pagehide", () => { if (state.screen !== "complete") track("participant_abandoned", { screen: state.screen }, true); });
+  window.addEventListener("pagehide", () => {
+    if (state.screen === "feedbackSurvey" && !state.feedbackSurvey?.completedAt) {
+      state.feedbackSurvey.lastExitedAt = now();
+      saveState();
+      saveFeedbackSurvey("exit", true).catch(() => {});
+    }
+    if (state.screen !== "complete") track("participant_abandoned", { screen: state.screen }, true);
+  });
   render();
 })();

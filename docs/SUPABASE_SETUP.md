@@ -56,6 +56,16 @@ To collect an optional email through an affirmative future-outreach consent butt
 
 `supabase/migrations/013_outreach_contact_only.sql`
 
+To let participants either revise Version 0, submit a completely new Round 2 idea, or keep Version 0—and record those choices separately—run:
+
+`supabase/migrations/014_round2_choice_mode.sql`
+
+To add the required five-item Feedback perception survey, partial-response recovery, completion/exit records and admin export fields, run:
+
+`supabase/migrations/015_feedback_perception_survey.sql`
+
+The survey is shown only after the participant has kept Version 0 or successfully submitted Version 1. Its responses do not modify the saved experimental condition, final score, completion record or prize eligibility.
+
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. These migrations add the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the locked five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking.
 
 ## 2. Collect the server credentials

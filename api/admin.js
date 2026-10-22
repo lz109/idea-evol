@@ -7,12 +7,38 @@ function csvCell(value) {
 }
 
 async function adminRows(order) {
-  const [rows, contacts] = await Promise.all([
+  const [rows, contacts, round2Choices, feedbackSurveys] = await Promise.all([
     selectAll(`admin_export?select=*&order=${order}`),
     selectAll("admin_contacts?select=*"),
+    selectAll("admin_round2_choices?select=*"),
+    selectAll("admin_feedback_perception_surveys?select=*"),
   ]);
   const contactByParticipant = new Map((contacts || []).map((item) => [item.participant_id, item]));
-  return (rows || []).map((row) => ({ ...row, ...(contactByParticipant.get(row.participant_id) || {}) }));
+  const choiceByParticipant = new Map((round2Choices || []).map((item) => [item.participant_id, item.choice_mode]));
+  const surveyByParticipant = new Map((feedbackSurveys || []).map((item) => [item.participant_id, item]));
+  return (rows || []).map((row) => {
+    const feedbackSurvey = surveyByParticipant.get(row.participant_id) || {
+      useful: null,
+      fair: null,
+      acceptance: null,
+      improvement_willingness: null,
+      understood: null,
+      feedback_survey_status: "not_started",
+      feedback_survey_shown_at: null,
+      feedback_survey_last_shown_at: null,
+      feedback_survey_display_count: 0,
+      feedback_survey_last_saved_at: null,
+      feedback_survey_completed_at: null,
+      feedback_survey_last_exited_at: null,
+      feedback_survey_exit_count: 0,
+    };
+    return {
+      ...row,
+      ...(contactByParticipant.get(row.participant_id) || {}),
+      ...feedbackSurvey,
+      round2_choice_mode: choiceByParticipant.get(row.participant_id) || null,
+    };
+  });
 }
 
 export default async function handler(request, response) {

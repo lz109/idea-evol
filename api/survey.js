@@ -1,23 +1,65 @@
-import { allowMethod, handleError, json, participantAuth, rateLimit, rpc, validateOrigin } from "./_lib.js";
+import { allowMethod, cleanText, handleError, json, participantAuth, rateLimit, rpc, validateOrigin } from "./_lib.js";
+
+const answerKeys = ["useful", "fair", "acceptance", "improvementWillingness", "understood"];
+
+function surveyAnswers(body) {
+  const source = body?.answers || {};
+  return Object.fromEntries(answerKeys.map((key) => {
+    const raw = source[key];
+    if (raw === null || raw === undefined || raw === "") return [key, null];
+    const value = Number(raw);
+    if (!Number.isInteger(value) || value < 1 || value > 5) {
+      const error = new Error("Survey responses must be null or an integer from 1 to 5");
+      error.status = 400;
+      throw error;
+    }
+    return [key, value];
+  }));
+}
 
 export default async function handler(request, response) {
-  if (!allowMethod(request, response, ["POST"])) return;
+  if (!allowMethod(request, response, ["GET", "POST"])) return;
   try {
     validateOrigin(request);
-    await rateLimit(request, "post_survey", 5, 3600);
     const auth = participantAuth(request);
-    const value = (key) => Number(request.body?.[key]);
-    const keys = ["helpfulness", "ownership", "autonomy", "confidence", "threat", "actionability", "intentionToTest"];
-    if (keys.some((key) => !Number.isInteger(value(key)) || value(key) < 1 || value(key) > 7)) {
-      const error = new Error("Every survey response must be from 1 to 7"); error.status = 400; throw error;
+
+    if (request.method === "GET") {
+      const rows = await rpc("get_feedback_perception_survey", {
+        p_participant_id: auth.participantId,
+        p_session_token_hash: auth.tokenHash,
+      });
+      const result = Array.isArray(rows) ? rows[0] : rows;
+      json(response, 200, result || { status: "not_started" });
+      return;
     }
-    await rpc("submit_post_survey", {
-      p_participant_id: auth.participantId, p_session_token_hash: auth.tokenHash,
-      p_helpfulness: value("helpfulness"), p_ownership: value("ownership"),
-      p_autonomy: value("autonomy"), p_confidence: value("confidence"),
-      p_threat: value("threat"), p_actionability: value("actionability"),
-      p_intention_to_test: value("intentionToTest"),
+
+    await rateLimit(request, "feedback_perception_survey", 30, 3600);
+    const action = cleanText(request.body?.action, 20);
+    if (!["shown", "save", "complete", "exit"].includes(action)) {
+      const error = new Error("Survey action must be shown, save, complete, or exit");
+      error.status = 400;
+      throw error;
+    }
+    const answers = surveyAnswers(request.body);
+    if (action === "complete" && answerKeys.some((key) => answers[key] === null)) {
+      const error = new Error("Please answer every question to continue");
+      error.status = 400;
+      throw error;
+    }
+
+    const rows = await rpc("save_feedback_perception_survey", {
+      p_participant_id: auth.participantId,
+      p_session_token_hash: auth.tokenHash,
+      p_action: action,
+      p_useful: answers.useful,
+      p_fair: answers.fair,
+      p_acceptance: answers.acceptance,
+      p_improvement_willingness: answers.improvementWillingness,
+      p_understood: answers.understood,
     });
-    json(response, 200, { completed: true });
-  } catch (error) { handleError(response, error); }
+    const result = Array.isArray(rows) ? rows[0] : rows;
+    json(response, 200, result || { status: action === "complete" ? "completed" : "in_progress" });
+  } catch (error) {
+    handleError(response, error);
+  }
 }

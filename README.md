@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `013_outreach_contact_only.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `015_feedback_perception_survey.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 ## 已包含
 
@@ -21,6 +21,7 @@ npm run dev
 - 兩輪提交；第二輪預填第一輪內容
 - Round 1 同頁顯示總分和實驗組對應的文字 Feedback，不向參與者顯示具體評分維度
 - 選擇修改時進入 Round 2，顯示新分數及相對 Round 1 的分數變化；選擇保留時以 V0 作為最終版本
+- 最終版本確定後、最終成績頁顯示前，兩組均完成相同的 5 題 Feedback perception 問卷；部分答案可在重新整理後恢復
 - 完成體驗後可查看匿名排行榜，并展开每位参与者的最高分完整 pitch
 - AI 以同一次中性診斷生成匹配的 Inquiry/Conclusion Feedback，兩組使用完全相同的評分標準
 - participant 與兩次 submission 以 `participantId` 配對

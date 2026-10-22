@@ -30,6 +30,7 @@
           language: row.participant_language,
           createdAt: row.participant_created_at,
           decision: row.round2_decision || "pending",
+          round2ChoiceMode: row.round2_choice_mode || null,
           decidedAt: row.decided_at,
           revisionTaken: row.revision_taken,
           finalIdea: row.final_idea_text,
@@ -43,6 +44,18 @@
             helpfulness: row.helpfulness, ownership: row.ownership, autonomy: row.autonomy,
             confidence: row.confidence, threat: row.threat,
             actionability: row.perceived_actionability, intentionToTest: row.intention_to_test,
+          },
+          feedbackSurvey: {
+            useful: row.useful ?? null,
+            fair: row.fair ?? null,
+            acceptance: row.acceptance ?? null,
+            improvementWillingness: row.improvement_willingness ?? null,
+            understood: row.understood ?? null,
+            status: row.feedback_survey_status || "not_started",
+            shownAt: row.feedback_survey_shown_at,
+            completedAt: row.feedback_survey_completed_at,
+            lastExitedAt: row.feedback_survey_last_exited_at,
+            exitCount: row.feedback_survey_exit_count || 0,
           },
           submissions: {},
         });
@@ -67,28 +80,45 @@
     </section>`;
   }
 
+  function feedbackSurveyPanel(survey) {
+    const statusLabels = { not_started: "未显示", shown: "已显示", in_progress: "填写中", completed: "已完成", exited: "中途退出" };
+    const answer = (value) => value == null ? "—" : `${value}/5`;
+    return `<details class="admin-feedback admin-survey"><summary>查看 Feedback perception 问卷</summary>
+      <div class="admin-survey-summary"><span>状态：${escapeHtml(statusLabels[survey.status] || survey.status)}</span><span>首次显示：${formatDate(survey.shownAt)}</span><span>完成：${formatDate(survey.completedAt)}</span><span>最后退出：${formatDate(survey.lastExitedAt)}</span><span>退出次数：${escapeHtml(survey.exitCount)}</span></div>
+      <ol class="admin-survey-answers">
+        <li><span>The feedback was useful.</span><strong>${answer(survey.useful)}</strong></li>
+        <li><span>The feedback was fair.</span><strong>${answer(survey.fair)}</strong></li>
+        <li><span>I accept this feedback.</span><strong>${answer(survey.acceptance)}</strong></li>
+        <li><span>I am willing to improve my idea further.</span><strong>${answer(survey.improvementWillingness)}</strong></li>
+        <li><span>I understood the main points of the feedback.</span><strong>${answer(survey.understood)}</strong></li>
+      </ol>
+    </details>`;
+  }
+
   function renderSubmissions() {
     const query = document.querySelector("#submission-search").value.trim().toLowerCase();
     const condition = document.querySelector("#condition-filter").value;
     const roundStatus = document.querySelector("#round-filter").value;
     const conditionLabels = { inquiry: "提问组", conclusion: "结论建议组" };
-    const decisionLabels = { continued: "已修改", skipped: "保留初稿", pending: "尚未决定" };
+    const decisionLabels = { revised: "已修改原 idea", new: "已提交全新 idea", kept: "保留初稿", continued: "已继续", skipped: "保留初稿", pending: "尚未决定" };
     const filtered = participants.filter((participant) => {
       const searchable = [participant.shortCode, participant.role, participant.contactEmail, participant.finalIdea, ...Object.values(participant.submissions).flatMap((row) => [row.pitch_text, row.problem_text, row.solution_text])].join(" ").toLowerCase();
-      return (!query || searchable.includes(query)) && (!condition || participant.condition === condition) && (!roundStatus || participant.decision === roundStatus);
+      const effectiveDecision = participant.round2ChoiceMode || participant.decision;
+      return (!query || searchable.includes(query)) && (!condition || participant.condition === condition) && (!roundStatus || effectiveDecision === roundStatus);
     });
     document.querySelector("#participant-result-count").textContent = `${filtered.length} 位参与者`;
     document.querySelector("#participant-submissions").innerHTML = filtered.length ? filtered.map((participant) => `
       <article class="participant-card">
         <header class="participant-card-head">
           <div><span class="participant-code">${escapeHtml(participant.shortCode)}</span><span class="participant-role">${escapeHtml(participant.role)}</span></div>
-          <div class="participant-tags"><span>${escapeHtml(conditionLabels[participant.condition] || participant.condition)}</span><span class="decision-${escapeHtml(participant.decision)}">${escapeHtml(decisionLabels[participant.decision])}</span></div>
+          <div class="participant-tags"><span>${escapeHtml(conditionLabels[participant.condition] || participant.condition)}</span><span class="decision-${escapeHtml(participant.round2ChoiceMode || participant.decision)}">${escapeHtml(decisionLabels[participant.round2ChoiceMode || participant.decision])}</span></div>
         </header>
         <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>年龄：${escapeHtml(participant.ageGroup || "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>AI 使用：${escapeHtml(participant.aiUse || "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
         <div class="rounds-grid">${submissionPanel(1, participant.submissions[1])}${submissionPanel(2, participant.submissions[2])}</div>
         <details class="admin-feedback"><summary>查看最终版本</summary>
           <div class="pitch-text-block"><span>Final idea · ${escapeHtml(participant.finalScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
         </details>
+        ${feedbackSurveyPanel(participant.feedbackSurvey)}
       </article>`).join("") : `<div class="empty-results"><strong>没有符合条件的参与者</strong><p>请调整搜索词或筛选条件。</p></div>`;
   }
 
@@ -111,9 +141,13 @@
     const cards = [
       ["参与者", stats.participants], ["第一轮提交", stats.round1Submissions],
       ["Version 1 提交", stats.round2Submissions], ["保留 Version 0", stats.skippedRound2],
+      ["修改原 idea", participants.filter((item) => item.round2ChoiceMode === "revised").length],
+      ["提交全新 idea", participants.filter((item) => item.round2ChoiceMode === "new").length],
       ["待随机分组", stats.pendingAssignment], ["第一轮平均分", stats.averageRound1Score ?? "—"], ["第二轮平均分", stats.averageRound2Score ?? "—"],
       ["已收集邮箱", participants.filter((item) => item.contactEmail).length],
       ["同意未来联系", participants.filter((item) => item.outreachConsent).length],
+      ["问卷已完成", participants.filter((item) => item.feedbackSurvey.status === "completed").length],
+      ["问卷中途退出", participants.filter((item) => item.feedbackSurvey.status === "exited").length],
     ];
     document.querySelector("#stats-grid").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value ?? 0}</strong></div>`).join("");
     const labels = { inquiry: "提问组", conclusion: "结论建议组" };
