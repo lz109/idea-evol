@@ -24,6 +24,7 @@ assert.match(submissionHandler, /p_score_exact: evaluation\.score/);
 assert.doesNotMatch(submissionHandler, /p_problem_user_score|p_need_significance_score|p_testability_score/);
 assert.match(submissionHandler, /participantResult\([^\n]+round === 2\)/);
 assert.match(submissionHandler, /if \(hideScore\) delete safe\.score/);
+assert.match(submissionHandler, /if \(length > 500\)/);
 
 const surveyHandler = await readFile(new URL("../api/survey.js", import.meta.url), "utf8");
 assert.match(surveyHandler, /get_round2_result_after_survey/);
@@ -32,5 +33,7 @@ assert.match(surveyHandler, /if \(action === "complete"\) payload\.round2Result/
 const participantApp = await readFile(new URL("../app.js", import.meta.url), "utf8");
 assert.doesNotMatch(participantApp, /Novelty|Workability|Specificity|novelty_rating|workability_rating|specificity_rating|dimension_scores/);
 assert.match(participantApp, /function prizeEligible\(value\) \{ return numericScore\(value\) >= 75; \}/);
+assert.match(participantApp, /count > 0 && count <= 500/);
+assert.match(participantApp, /maxlength="10000"/);
 
 console.log("Four-dimension rubric checks passed.");

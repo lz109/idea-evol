@@ -78,6 +78,10 @@ To replace the legacy five-dimension scorer with the context-adapted Dean et al.
 
 New records use `dean-2006-context-adapted-four-dimension-v1`. The migration does not backfill or reinterpret legacy five-dimension fields. It stores Novelty, Workability, Relevance and Specificity ratings and reasons, plus the exact 0–100 score, scoring/feedback prompt versions and scoring timestamp. The public leaderboard is limited to the active rubric so historical and new scores are not ranked together. This is an adapted research rubric informed by Dean et al. (2006), not a validated AI scale.
 
+To increase the participant-facing idea limit to 500 English words or 500 Chinese characters, and expand the raw database storage guard accordingly, run:
+
+`supabase/migrations/018_pitch_500_limit.sql`
+
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged.
 
 ## 2. Collect the server credentials

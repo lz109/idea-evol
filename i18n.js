@@ -88,7 +88,7 @@
     "第一輪 · 初稿": ["第一轮 · 初稿", "Round 1 · First draft"],
     "讓你的 pitch 更進一步。": ["让你的 pitch 更进一步。", "Take your pitch further."],
     "你的 idea 是什麼？": ["你的 idea 是什么？", "What is your idea?"],
-    "描述一個你注意到的問題和可能的解決方案，最多 200 字。你的想法不需要完整成熟，也沒有唯一正確答案。": ["描述一个你注意到的问题和可能的解决方案，最多 200 字。你的想法不需要完整成熟，也没有唯一正确答案。", "Describe a problem you have noticed and a possible solution in no more than 200 words. Your idea does not need to be fully developed, and there is no single correct answer."],
+    "描述一個你注意到的問題和可能的解決方案，最多 500 字。你的想法不需要完整成熟，也沒有唯一正確答案。": ["描述一个你注意到的问题和可能的解决方案，最多 500 字。你的想法不需要完整成熟，也没有唯一正确答案。", "Describe a problem you have noticed and a possible solution in no more than 500 words. Your idea does not need to be fully developed, and there is no single correct answer."],
     "寫作提示": ["写作提示", "Writing prompts"],
     "用戶：": ["用户：", "User:"],
     "誰會使用你的方案，或從中受益？": ["谁会使用你的方案，或从中受益？", "Who will use or benefit from your solution?"],
@@ -98,7 +98,7 @@
     "你的想法將如何解決這個問題？": ["你的想法将如何解决这个问题？", "How will your idea solve this problem?"],
     "價值創造：": ["价值创造：", "Value creation:"],
     "你的方案會帶來什麼改善或價值？": ["你的方案会带来什么改善或价值？", "What improvement or value will your solution create?"],
-    "最多 200 字": ["最多 200 字", "Maximum 200 words"],
+    "最多 500 字": ["最多 500 字", "Maximum 500 words"],
     "正在整理 Feedback…": ["正在整理 Feedback…", "Preparing your Feedback…"],
     "我們正在閱讀你的 Pitch，並準備簡潔、可行動的 Feedback。": ["我们正在阅读你的 Pitch，并准备简洁、可执行的 Feedback。", "We are reading your Pitch and preparing concise, actionable Feedback."],
     "第二輪結果": ["第二轮结果", "Round 2 results"],
@@ -159,7 +159,7 @@
     "你的 problem 和 solution 已有清楚連結，也留下了值得繼續探索的空間。": ["你的 problem 和 solution 已有清晰联系，也留下了值得继续探索的空间。", "Your problem and solution are clearly connected, with room for further exploration."],
     "誰最需要這個方案？他們何時會使用？如果只能證明一項成效，你最希望是哪一項？": ["谁最需要这个方案？他们会在何时使用？如果只能证明一项成效，你最希望是哪一项？", "Who needs this solution most? When would they use it? If you could prove only one outcome, what would it be?"],
     "這一版回答了更多「誰」和「如何」。你的成效要用什麼方式證明，才最有說服力？": ["这一版回答了更多“谁”和“如何”。用什么方式证明成效才最有说服力？", "This version answers more of the who and how. What evidence would make your impact most convincing?"],
-    "提交一段最多 200 字的 idea，查看總分和 Feedback。你可以選擇修改一次或保留原版；達到 75 分後可向現場工作人員領獎。": ["提交一段最多 200 字的 idea，查看总分和 Feedback。你可以选择修改一次或保留原版；达到 75 分后可向现场工作人员领奖。", "Submit an idea of up to 200 words and see your score and Feedback. You may revise once or keep Version 0; score 75 or above to claim a prize from staff."],
+    "提交一段最多 500 字的 idea，查看總分和 Feedback。你可以選擇修改一次或保留原版；達到 75 分後可向現場工作人員領獎。": ["提交一段最多 500 字的 idea，查看总分和 Feedback。你可以选择修改一次或保留原版；达到 75 分后可向现场工作人员领奖。", "Submit an idea of up to 500 words and see your score and Feedback. You may revise once or keep Version 0; score 75 or above to claim a prize from staff."],
     "查看分數與 Feedback": ["查看分数与 Feedback", "Review score and Feedback"],
     "系統使用統一標準評分，並按隨機分組顯示相應的文字 Feedback。": ["系统使用统一标准评分，并按随机分组显示相应的文字 Feedback。", "The system uses one scoring standard, then shows text Feedback based on random assignment."],
     "你可以修改並提交 Version 1，也可以保留 Version 0。": ["你可以修改并提交 Version 1，也可以保留 Version 0。", "You can revise and submit Version 1, or keep Version 0."],
@@ -183,7 +183,7 @@
     "提交一個全新的 idea": ["提交一个全新的 idea", "Submit a new idea"],
     "從空白開始寫另一個想法，然後提交最終版本。": ["从空白开始写另一个想法，然后提交最终版本。", "Start with a blank field, write a different idea, and submit it as your final version."],
     "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。": ["第一版已预先填入。根据你刚才看到的 Feedback 修改，然后提交最终版本。", "Version 0 is prefilled. Revise it using the Feedback you just saw, then submit your final version."],
-    "0 / 200 字": ["0 / 200 字", "0 / 200 words"],
+    "0 / 500 字": ["0 / 500 字", "0 / 500 words"],
     "提交最終版本": ["提交最终版本", "Submit final version"], "提交 Version 0": ["提交 Version 0", "Submit Version 0"],
     "正在整理結果…": ["正在整理结果…", "Preparing your result…"],
     "目前分數": ["目前分数", "Current score"], "你的目前分數": ["你的目前分数", "Your current score"],
@@ -273,7 +273,7 @@
   function translateDynamic(value) {
     if (language === "zh-Hant") return value;
     if (/^\d+ 字$/.test(value)) return language === "en" ? value.replace(" 字", " words") : value;
-    if (/^\d+ \/ (200|250) 字$/.test(value)) return language === "en" ? value.replace(" 字", " words") : value;
+    if (/^\d+ \/ (200|250|500) 字$/.test(value)) return language === "en" ? value.replace(" 字", " words") : value;
     if (/^共 \d+ 字$/.test(value)) return language === "en" ? value.replace("共 ", "Total: ").replace(" 字", " words") : value;
     if (/^提交第 \d+ 輪$/.test(value)) {
       const n = value.match(/\d+/)[0];

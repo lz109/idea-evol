@@ -361,7 +361,7 @@
         <div class="composer-head">
           <p class="eyebrow">${isNewIdea ? "New idea · Version 1" : isSecond ? "Revision · Version 1" : "First draft · Version 0"}</p>
           <h2>${isNewIdea ? "提交一個全新的 idea" : isSecond ? "修改你的 idea" : "你的 idea 是什麼？"}</h2>
-          <p class="lead">${isNewIdea ? "從空白開始寫另一個想法，然後提交最終版本。" : isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 200 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
+          <p class="lead">${isNewIdea ? "從空白開始寫另一個想法，然後提交最終版本。" : isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 500 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
         </div>
         ${isSecond && !isNewIdea ? draftSummary() : ""}
         <div class="writing-guide" aria-label="寫作提示">
@@ -374,9 +374,9 @@
           </ul>
         </div>
         <div class="field">
-          <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 200 字</span></label>
-          <textarea id="pitch" class="pitch-textarea" maxlength="2000">${escapeHtml(state.draft.pitch || "")}</textarea>
-          <div class="counter-row counter-row-end"><span id="pitch-count" class="count">0 / 200 字</span></div>
+          <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 500 字</span></label>
+          <textarea id="pitch" class="pitch-textarea" maxlength="10000">${escapeHtml(state.draft.pitch || "")}</textarea>
+          <div class="counter-row counter-row-end"><span id="pitch-count" class="count">0 / 500 字</span></div>
         </div>
         <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>${isSecond ? "提交最終版本" : "提交 Version 0"} <span aria-hidden="true">↗</span></button></div>
       </section>`;
@@ -387,9 +387,9 @@
       state.draft.pitch = pitch.value;
       const count = textLength(pitch.value);
       const countNode = document.querySelector("#pitch-count");
-      countNode.textContent = `${count} / 200 字`;
-      countNode.className = `count ${count > 0 && count <= 200 ? "good" : count > 200 ? "over" : ""}`;
-      submit.disabled = count < 1 || count > 200;
+      countNode.textContent = `${count} / 500 字`;
+      countNode.className = `count ${count > 0 && count <= 500 ? "good" : count > 500 ? "over" : ""}`;
+      submit.disabled = count < 1 || count > 500;
       saveState();
     };
     const edited = () => {

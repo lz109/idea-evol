@@ -26,7 +26,7 @@ export default async function handler(request, response) {
     await rateLimit(request, "submit_pitch", 12, 3600);
     const auth = participantAuth(request);
     const round = Number(request.body?.round);
-    const pitch = cleanText(request.body?.pitchText, 2000);
+    const pitch = cleanText(request.body?.pitchText, 10000);
     const editEvents = Math.max(0, Math.min(100000, Number(request.body?.editEvents) || 0));
     const language = cleanText(request.body?.interfaceLanguage, 12);
     const normalized = pitch.trim().replace(/\s+/g, " ");
@@ -38,8 +38,8 @@ export default async function handler(request, response) {
       error.status = 400;
       throw error;
     }
-    if (length > 200) {
-      const error = new Error("Idea must contain no more than 200 words or characters");
+    if (length > 500) {
+      const error = new Error("Idea must contain no more than 500 words or characters");
       error.status = 400;
       throw error;
     }
