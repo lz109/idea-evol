@@ -2,6 +2,14 @@ import { allowMethod, cleanText, handleError, json, participantAuth, rateLimit, 
 
 const answerKeys = ["useful", "fair", "acceptance", "improvementWillingness", "understood"];
 
+async function round2Result(auth) {
+  const rows = await rpc("get_round2_result_after_survey", {
+    p_participant_id: auth.participantId,
+    p_session_token_hash: auth.tokenHash,
+  });
+  return Array.isArray(rows) ? rows[0] || null : rows || null;
+}
+
 function surveyAnswers(body) {
   const source = body?.answers || {};
   return Object.fromEntries(answerKeys.map((key) => {
@@ -29,7 +37,9 @@ export default async function handler(request, response) {
         p_session_token_hash: auth.tokenHash,
       });
       const result = Array.isArray(rows) ? rows[0] : rows;
-      json(response, 200, result || { status: "not_started" });
+      const payload = result || { status: "not_started" };
+      if (payload.survey_status === "completed") payload.round2Result = await round2Result(auth);
+      json(response, 200, payload);
       return;
     }
 
@@ -58,7 +68,9 @@ export default async function handler(request, response) {
       p_understood: answers.understood,
     });
     const result = Array.isArray(rows) ? rows[0] : rows;
-    json(response, 200, result || { status: action === "complete" ? "completed" : "in_progress" });
+    const payload = result || { status: action === "complete" ? "completed" : "in_progress" };
+    if (action === "complete") payload.round2Result = await round2Result(auth);
+    json(response, 200, payload);
   } catch (error) {
     handleError(response, error);
   }

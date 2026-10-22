@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `015_feedback_perception_survey.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `017_dean_four_dimension_rubric.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 ## 已包含
 
@@ -23,8 +23,11 @@ npm run dev
 - 選擇修改時進入 Round 2，顯示新分數及相對 Round 1 的分數變化；選擇保留時以 V0 作為最終版本
 - 最終版本確定後、最終成績頁顯示前，兩組均完成相同的 5 題 Feedback perception 問卷；部分答案可在重新整理後恢復
 - 完成體驗後可查看匿名排行榜，并展开每位参与者的最高分完整 pitch
-- AI 以同一次中性診斷生成匹配的 Inquiry/Conclusion Feedback，兩組使用完全相同的評分標準
+- AI 使用基於 Dean et al. (2006) 情境化改編的 Novelty、Workability、Relevance、Specificity 四維 rubric；它是 adapted research rubric，不是已驗證的 AI 量表
+- 評分與 Feedback 由兩個互不接收實驗組別或歷史 Feedback 的請求分開生成；Inquiry/Conclusion 仍針對相同問題並保持相同順序
+- 參與者只看到精確總分和文字 Feedback；四維等級與理由僅保存在研究資料和管理員匯出中
 - participant 與兩次 submission 以 `participantId` 配對
+- 建立匿名體驗前自報是否首次參加；答案用於辨識可能的重複參與，不限制提交或改變實驗分組
 - 時間、prompt/rubric/model 版本等研究欄位
 - localStorage 斷點恢復與本機記錄查看
 - Supabase 集中資料記錄、服務端平衡隨機分組與即時排行榜

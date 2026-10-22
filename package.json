@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check i18n.js && node --check admin.js && node --check api/_lib.js && node --check api/_ai.js && node --check api/participants.js && node --check api/submissions.js && node --check api/feedback.js && node --check api/decision.js && node --check api/survey.js && node --check api/events.js && node --check api/contact-email.js && node --check scripts/dev-server.js",
+    "check": "node --check app.js && node --check i18n.js && node --check admin.js && node --check api/_lib.js && node --check api/_ai.js && node --check api/participants.js && node --check api/submissions.js && node --check api/feedback.js && node --check api/decision.js && node --check api/survey.js && node --check api/events.js && node --check api/contact-email.js && node --check scripts/dev-server.js && node scripts/check-rubric.js",
     "dev": "node --env-file=.env.local scripts/dev-server.js"
   },
   "dependencies": {

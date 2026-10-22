@@ -9,10 +9,12 @@ export default async function handler(request, response) {
     const ageGroup = cleanText(request.body?.ageGroup, 40);
     const priorVentureExperience = cleanText(request.body?.priorVentureExperience, 40);
     const priorAiUse = cleanText(request.body?.priorAiUse, 40);
+    const firstParticipation = cleanText(request.body?.firstParticipation, 10);
     const interfaceLanguage = cleanText(request.body?.interfaceLanguage, 12);
     const validRoles = ["高中生", "本科生", "研究生", "家長", "教師／教育工作者", "創業者", "業界人士", "港大校友", "其他訪客", "中學生", "大學生"];
     if (!validRoles.includes(role) || !["zh-Hans", "en", "zh-Hant"].includes(interfaceLanguage)
-      || !ageGroup || !priorVentureExperience || !priorAiUse) {
+      || !ageGroup || !priorVentureExperience || !priorAiUse
+      || !["yes", "no", "unsure"].includes(firstParticipation)) {
       const error = new Error("Profile fields and interface language are required");
       error.status = 400;
       throw error;
@@ -27,6 +29,7 @@ export default async function handler(request, response) {
       p_age_group: ageGroup,
       p_prior_venture_experience: priorVentureExperience,
       p_prior_ai_use: priorAiUse,
+      p_first_participation_self_report: firstParticipation,
     });
     const participant = Array.isArray(rows) ? rows[0] : rows;
     json(response, 201, { ...participant, sessionToken: token });

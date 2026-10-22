@@ -27,6 +27,7 @@
           ageGroup: row.age_group,
           ventureExperience: row.prior_venture_experience,
           aiUse: row.prior_ai_use,
+          firstParticipation: row.first_participation_self_report,
           language: row.participant_language,
           createdAt: row.participant_created_at,
           decision: row.round2_decision || "pending",
@@ -34,7 +35,7 @@
           decidedAt: row.decided_at,
           revisionTaken: row.revision_taken,
           finalIdea: row.final_idea_text,
-          finalScore: row.score_total_final,
+          finalScore: row.score_total_final_exact ?? row.score_total_final,
           completionStatus: row.completion_status,
           contactEmail: row.contact_email,
           emailSentAt: row.email_record_sent_at,
@@ -68,13 +69,23 @@
   function submissionPanel(round, row) {
     if (!row) return `<section class="round-panel is-empty"><div class="round-title"><span>Round ${round}</span><em>未提交</em></div><p>暂无第 ${round} 轮内容。</p></section>`;
     const pitch = row.pitch_text || (row.problem_text === row.solution_text ? row.problem_text : [row.problem_text, row.solution_text].filter(Boolean).join("\n\n"));
+    const score = row.score_exact ?? row.score;
+    const isDeanRubric = row.rubric_version === "dean-2006-context-adapted-four-dimension-v1";
+    const rubricDetails = isDeanRubric ? `
+        <div class="admin-rubric"><span>Novelty ${escapeHtml(row.novelty_rating)}/5</span><span>Workability ${escapeHtml(row.workability_rating)}/5</span><span>Relevance ${escapeHtml(row.relevance_rating)}/5</span><span>Specificity ${escapeHtml(row.specificity_rating)}/5</span></div>
+        <p><strong>Novelty 理由：</strong>${escapeHtml(row.novelty_reason || "—")}</p>
+        <p><strong>Workability 理由：</strong>${escapeHtml(row.workability_reason || "—")}</p>
+        <p><strong>Relevance 理由：</strong>${escapeHtml(row.relevance_reason || "—")}</p>
+        <p><strong>Specificity 理由：</strong>${escapeHtml(row.specificity_reason || "—")}</p>` : `
+        <div class="admin-rubric"><span>用户问题 ${escapeHtml(row.problem_user_score)}</span><span>需要重要性 ${escapeHtml(row.need_significance_score)}</span><span>问题方案匹配 ${escapeHtml(row.problem_solution_fit_score)}</span><span>价值机制 ${escapeHtml(row.value_mechanism_score)}</span><span>可测试性 ${escapeHtml(row.testability_score)}</span></div>`;
     return `<section class="round-panel">
-      <div class="round-title"><span>Round ${round}</span><strong>${escapeHtml(row.score)}<small>/100</small></strong></div>
+      <div class="round-title"><span>Round ${round} · ${escapeHtml(row.rubric_version || "unknown rubric")}</span><strong>${escapeHtml(score)}<small>/100</small></strong></div>
       <div class="pitch-text-block"><span>Pitch</span><p>${escapeHtml(pitch)}</p></div>
       <details class="admin-feedback"><summary>查看评分、诊断和反馈</summary>
-        <div class="admin-rubric"><span>用户问题 ${escapeHtml(row.problem_user_score)}</span><span>需要重要性 ${escapeHtml(row.need_significance_score)}</span><span>问题方案匹配 ${escapeHtml(row.problem_solution_fit_score)}</span><span>价值机制 ${escapeHtml(row.value_mechanism_score)}</span><span>可测试性 ${escapeHtml(row.testability_score)}</span></div>
+        ${rubricDetails}
         <p><strong>What we understood：</strong>${escapeHtml(row.neutral_summary || "—")}</p>
         <p><strong>实际显示的反馈：</strong>${escapeHtml(Array.isArray(row.displayed_feedback) ? row.displayed_feedback.join("\n") : row.displayed_feedback || "—")}</p>
+        <p><strong>评分时间：</strong>${formatDate(row.scored_at || row.evaluation_updated_at)} · <strong>评分 prompt：</strong>${escapeHtml(row.scoring_prompt_version || row.prompt_version || "—")}</p>
       </details>
       <time>提交于 ${formatDate(row.submitted_at)}</time>
     </section>`;
@@ -113,7 +124,7 @@
           <div><span class="participant-code">${escapeHtml(participant.shortCode)}</span><span class="participant-role">${escapeHtml(participant.role)}</span></div>
           <div class="participant-tags"><span>${escapeHtml(conditionLabels[participant.condition] || participant.condition)}</span><span class="decision-${escapeHtml(participant.round2ChoiceMode || participant.decision)}">${escapeHtml(decisionLabels[participant.round2ChoiceMode || participant.decision])}</span></div>
         </header>
-        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>年龄：${escapeHtml(participant.ageGroup || "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>AI 使用：${escapeHtml(participant.aiUse || "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
+        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>年龄：${escapeHtml(participant.ageGroup || "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>AI 使用：${escapeHtml(participant.aiUse || "—")}</span><span>首次参加：${escapeHtml(({ yes: "是", no: "否", unsure: "不确定" })[participant.firstParticipation] || "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
         <div class="rounds-grid">${submissionPanel(1, participant.submissions[1])}${submissionPanel(2, participant.submissions[2])}</div>
         <details class="admin-feedback"><summary>查看最终版本</summary>
           <div class="pitch-text-block"><span>Final idea · ${escapeHtml(participant.finalScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
@@ -139,15 +150,18 @@
     const [statsResponse] = await Promise.all([request("/api/admin"), loadSubmissions()]);
     const stats = await statsResponse.json();
     const cards = [
-      ["参与者", stats.participants], ["第一轮提交", stats.round1Submissions],
-      ["Version 1 提交", stats.round2Submissions], ["保留 Version 0", stats.skippedRound2],
+      ["参与者", stats.participants], ["新 rubric 第一轮提交", stats.round1Submissions],
+      ["新 rubric Version 1", stats.round2Submissions], ["旧 rubric 提交", stats.legacySubmissions], ["保留 Version 0", stats.skippedRound2],
       ["修改原 idea", participants.filter((item) => item.round2ChoiceMode === "revised").length],
       ["提交全新 idea", participants.filter((item) => item.round2ChoiceMode === "new").length],
-      ["待随机分组", stats.pendingAssignment], ["第一轮平均分", stats.averageRound1Score ?? "—"], ["第二轮平均分", stats.averageRound2Score ?? "—"],
+      ["待随机分组", stats.pendingAssignment], ["新 rubric 第一轮平均分", stats.averageRound1Score ?? "—"], ["新 rubric 第二轮平均分", stats.averageRound2Score ?? "—"],
       ["已收集邮箱", participants.filter((item) => item.contactEmail).length],
       ["同意未来联系", participants.filter((item) => item.outreachConsent).length],
       ["问卷已完成", participants.filter((item) => item.feedbackSurvey.status === "completed").length],
       ["问卷中途退出", participants.filter((item) => item.feedbackSurvey.status === "exited").length],
+      ["自报首次参加", participants.filter((item) => item.firstParticipation === "yes").length],
+      ["自报曾参加过", participants.filter((item) => item.firstParticipation === "no").length],
+      ["首次参加不确定", participants.filter((item) => item.firstParticipation === "unsure").length],
     ];
     document.querySelector("#stats-grid").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value ?? 0}</strong></div>`).join("");
     const labels = { inquiry: "提问组", conclusion: "结论建议组" };

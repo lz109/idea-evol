@@ -85,6 +85,19 @@
   }
 
   function now() { return new Date().toISOString(); }
+  function numericScore(value) {
+    const score = Number(value);
+    return Number.isFinite(score) ? score : 0;
+  }
+  function formatScore(value) {
+    return numericScore(value).toFixed(2).replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+  }
+  function formatDelta(value) {
+    const score = Number(value);
+    if (!Number.isFinite(score)) return "—";
+    return `${score >= 0 ? "+" : ""}${formatScore(score)}`;
+  }
+  function prizeEligible(value) { return numericScore(value) >= 75; }
   function interfaceLanguage() {
     return state.participant?.interfaceLanguage || state.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
   }
@@ -100,6 +113,17 @@
     if (item.pitchText) return item.pitchText;
     if (item.problemText && item.problemText === item.solutionText) return item.problemText;
     return [item.problemText, item.solutionText].filter(Boolean).join("\n\n");
+  }
+  function applyRound2Result(result) {
+    if (!result || !state.submissions[1]) return false;
+    const score = Number(result.score);
+    if (!Number.isFinite(score)) return false;
+    state.submissions[1].score = score;
+    state.submissions[1].finalFeedback = Array.isArray(result.final_feedback) ? result.final_feedback : [];
+    state.submissions[1].rubricVersion = result.rubric_version || state.submissions[1].rubricVersion;
+    state.submissions[1].promptVersion = result.prompt_version || state.submissions[1].promptVersion;
+    state.submissions[1].modelName = result.model_name || state.submissions[1].modelName;
+    return true;
   }
   function escapeHtml(value) {
     return String(value).replace(/[&<>'"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
@@ -245,7 +269,7 @@
         <div class="composer-head">
           <p class="eyebrow">先認識一下</p>
           <h2>請告訴我們一些基本資料</h2>
-          <p class="lead">不需要姓名或電郵。這些資料只用於平衡隨機分組和研究分析。</p>
+          <p class="lead">不需要姓名或電郵。這些資料只用於研究分析，不影響隨機分組或獎品資格。</p>
         </div>
         <div class="field profile-field">
           <div class="field-label"><span>你的身份</span><span class="field-hint">必填</span></div>
@@ -263,31 +287,43 @@
         <div class="field profile-field"><div class="field-label"><span>你平時使用生成式 AI 的頻率？</span><span class="field-hint">必填</span></div>
           <div class="choice-grid">${["從不", "偶爾", "每月數次", "每週數次", "幾乎每天"].map((value) => `<label class="choice"><input type="radio" name="ai-use" value="${value}"><span>${value}</span></label>`).join("")}</div>
         </div>
+        <div class="field profile-field">
+          <div class="field-label"><span>這是你第一次參加本次 Pitch Challenge 嗎？</span><span class="field-hint">必填</span></div>
+          <p class="field-help">此答案只用於識別可能的重複參與，不影響隨機分組、體驗流程或獎品資格。</p>
+          <div class="choice-grid">
+            ${[
+              ["yes", "是，這是第一次"],
+              ["no", "否，我之前參加過"],
+              ["unsure", "不確定"],
+            ].map(([value, label]) => `<label class="choice"><input type="radio" name="first-participation" value="${value}"><span>${label}</span></label>`).join("")}
+          </div>
+        </div>
         <div class="sticky-action"><button id="create-session" class="button" type="button" disabled>建立匿名體驗 <span aria-hidden="true">→</span></button></div>
       </section>`;
 
     const radios = [...document.querySelectorAll('.profile-field input[type="radio"]')];
     const button = document.querySelector("#create-session");
-    const profileComplete = () => ["role", "age-group", "venture-experience", "ai-use"].every((name) => document.querySelector(`input[name="${name}"]:checked`));
+    const profileComplete = () => ["role", "age-group", "venture-experience", "ai-use", "first-participation"].every((name) => document.querySelector(`input[name="${name}"]:checked`));
     radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = !profileComplete(); }));
     button.addEventListener("click", async () => {
       const role = document.querySelector('input[name="role"]:checked').value;
       const ageGroup = document.querySelector('input[name="age-group"]:checked').value;
       const priorVentureExperience = document.querySelector('input[name="venture-experience"]:checked').value;
       const priorAiUse = document.querySelector('input[name="ai-use"]:checked').value;
+      const firstParticipation = document.querySelector('input[name="first-participation"]:checked').value;
       const selectedLanguage = interfaceLanguage();
       button.disabled = true;
       button.textContent = "正在建立匿名體驗…";
       try {
         const created = await apiRequest("/api/participants", {
           method: "POST",
-          body: JSON.stringify({ role, ageGroup, priorVentureExperience, priorAiUse, interfaceLanguage: selectedLanguage, consentedAt: now() }),
+          body: JSON.stringify({ role, ageGroup, priorVentureExperience, priorAiUse, firstParticipation, interfaceLanguage: selectedLanguage, consentedAt: now() }),
         });
         state.participant = {
           participantId: created.participant_id,
           shortCode: created.short_code,
           sessionToken: created.sessionToken,
-          role, ageGroup, priorVentureExperience, priorAiUse, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
+          role, ageGroup, priorVentureExperience, priorAiUse, firstParticipation, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
         };
       } catch (error) {
         button.disabled = false;
@@ -387,11 +423,11 @@
       }
       const result = {
         submissionId: serverResult.submission_id,
-        score: serverResult.score,
+        score: serverResult.score == null ? null : numericScore(serverResult.score),
         neutralSummary: serverResult.neutral_summary,
         finalFeedback: Array.isArray(serverResult.final_feedback) ? serverResult.final_feedback : [],
-        rubricVersion: serverResult.rubric_version || "locked-five-dimension-v2",
-        promptVersion: serverResult.prompt_version || "matched-feedback-v4-nonblocking-length-audit",
+        rubricVersion: serverResult.rubric_version || "dean-2006-context-adapted-four-dimension-v1",
+        promptVersion: serverResult.prompt_version || "dean-four-dimension-score-v1",
         modelName: serverResult.model_name || "openai",
       };
       state.submissions.push({
@@ -465,7 +501,7 @@
               <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
               <p>${escapeHtml(entry.pitch)}</p>
             </div>
-            <strong class="leaderboard-score">${entry.score}<small>/100</small></strong>
+            <strong class="leaderboard-score">${formatScore(entry.score)}<small>/100</small></strong>
           </summary>
           <div class="leaderboard-full-pitch"><div><span>Pitch</span><p>${escapeHtml(entry.fullPitch || entry.pitch)}</p></div></div>
         </details>
@@ -483,7 +519,7 @@
         category: entry.category,
         pitch: entry.pitch_preview,
         fullPitch: entry.pitch_text || (entry.problem_text === entry.solution_text ? entry.problem_text : [entry.problem_text, entry.solution_text].filter(Boolean).join("\n\n")),
-        score: entry.score,
+        score: numericScore(entry.score),
         current: entry.short_code === state.participant.shortCode,
       }));
       count.textContent = `${rows.length} 份 idea`;
@@ -507,7 +543,7 @@
     app.innerHTML = `<section class="screen">
       ${progress(3, "Round 1 結果")}
       <p class="eyebrow">Score + Feedback · Round 1</p>
-      <div class="score-hero score-only"><div class="score-ring" style="--score:${item.score}"><div class="score-value">${item.score}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>獎品門檻：75/100</p></div></div>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${numericScore(item.score)}"><div class="score-value">${formatScore(item.score)}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>獎品門檻：75/100</p></div></div>
       <div class="feedback-card neutral-feedback"><span class="tag">我們理解到的內容</span><p>${escapeHtml(treatment.neutral_summary)}</p></div>
       <div class="feedback-card treatment-feedback"><span class="tag">${escapeHtml(feedbackHeading(treatment.feedback_heading))}</span><ol>${(treatment.displayed_feedback || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></div>
       <div class="revision-question"><h3>接下來，你想如何繼續？</h3><p>你可以根據 Feedback 改進目前的 idea，也可以從頭提交一個全新的 idea。</p></div>
@@ -646,6 +682,7 @@
       });
       if (remote?.shown_at && !survey.shownAt) survey.shownAt = remote.shown_at;
       if (remote?.completed_at) survey.completedAt = remote.completed_at;
+      applyRound2Result(remote?.round2Result);
       saveState();
       const hasAnswers = FEEDBACK_SURVEY_KEYS.some((key) => survey.answers[key] !== null);
       updateValidation(hasAnswers);
@@ -663,7 +700,10 @@
       continueButton.textContent = "正在儲存…";
       form.querySelectorAll("input").forEach((input) => { input.disabled = true; });
       try {
-        await saveFeedbackSurvey("complete");
+        const savedSurvey = await saveFeedbackSurvey("complete");
+        if (survey.destination === "round2score" && !applyRound2Result(savedSurvey?.round2Result)) {
+          throw new Error("第二輪結果暫時無法讀取，請再試一次。");
+        }
         survey.completedAt = now();
         const destination = survey.destination === "round2score" ? "round2score" : "complete";
         state.screen = destination;
@@ -681,12 +721,12 @@
 
   function renderRound2Score() {
     const [first, second] = state.submissions;
-    const gain = second.score - first.score;
+    const gain = numericScore(second.score) - numericScore(first.score);
     const isNewIdea = state.round2Decision?.status === "new";
     app.innerHTML = `<section class="screen">
       ${progress(5, "Round 2 結果")}
       <p class="eyebrow">Final score · Round 2</p><h2>你的最終分數</h2>
-      <div class="score-hero score-only"><div class="score-ring" style="--score:${second.score}"><div class="score-value">${second.score}<small>/100</small></div></div><div class="score-copy"><p>Round 2 分數</p><p><span>${isNewIdea ? "與 Round 1 idea 相比" : "相較 Round 1"}</span>：<span>${gain >= 0 ? "+" : ""}${gain} 分</span></p></div></div>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${numericScore(second.score)}"><div class="score-value">${formatScore(second.score)}<small>/100</small></div></div><div class="score-copy"><p>Round 2 分數</p><p><span>${isNewIdea ? "與 Round 1 idea 相比" : "相較 Round 1"}</span>：<span>${formatDelta(gain)} 分</span></p></div></div>
       <div class="feedback-card treatment-feedback final-feedback"><span class="tag">${isNewIdea ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${(second.finalFeedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>
       <div class="sticky-action"><button id="finish-experience" class="button" type="button">完成體驗 <span aria-hidden="true">→</span></button></div>
     </section>`;
@@ -699,7 +739,8 @@
     const [first, second] = state.submissions;
     const latest = second || first;
     const kept = !second;
-    const gain = second ? second.score - first.score : null;
+    const gain = second ? numericScore(second.score) - numericScore(first.score) : null;
+    const eligibleForPrize = prizeEligible(latest.score);
     app.innerHTML = `
       <section class="screen">
         <div class="complete-hero">
@@ -720,13 +761,14 @@
           </article>` : ""}
         </section>
         ${kept ? `
-          <div class="single-result"><span>最終分數</span><strong>${first.score}</strong><p>最終版本：Version 0</p></div>
+          <div class="single-result"><span>最終分數</span><strong>${formatScore(first.score)}</strong><p>最終版本：Version 0</p></div>
         ` : `
           <div class="comparison">
-            <div class="compare-score"><span>第一輪</span><strong>${first.score}</strong><span>初稿分數</span></div>
+            <div class="compare-score"><span>第一輪</span><strong>${formatScore(first.score)}</strong><span>初稿分數</span></div>
             <div class="compare-arrow">→</div>
-            <div class="compare-score final"><span>第二輪</span><strong>${second.score}</strong><span class="delta">${gain >= 0 ? "+" : ""}${gain} 分</span></div>
+            <div class="compare-score final"><span>第二輪</span><strong>${formatScore(second.score)}</strong><span class="delta">${formatDelta(gain)} 分</span></div>
           </div>`}
+        <div class="prize-status ${eligibleForPrize ? "is-eligible" : ""}"><strong>${eligibleForPrize ? "🎁 已達到獎品門檻" : "繼續完善你的 idea"}</strong><span>${eligibleForPrize ? "請向現場工作人員展示此頁領取獎品。" : "獎品門檻為 75/100。"}</span></div>
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
         ${renderLeaderboard(latest)}
         <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
@@ -775,11 +817,12 @@
 
   function submissionRecord(item) {
     if (!item) return `<section class="record-round is-empty"><h3>尚未提交</h3></section>`;
+    const round2Hidden = item.round === 2 && !state.feedbackSurvey?.completedAt;
     return `<section class="record-round">
-      <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong>${item.score}<small>/100</small></strong></div>
+      <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong class="${round2Hidden ? "score-pending" : ""}">${round2Hidden ? "問卷完成後顯示" : `${formatScore(item.score)}<small>/100</small>`}</strong></div>
       <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
       ${item.round === 1 && state.treatment ? `<div class="record-field"><span>我們理解到的內容</span><p>${escapeHtml(state.treatment.neutral_summary)}</p></div><div class="record-field"><span>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</span><ol>${(state.treatment.displayed_feedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
-      ${item.round === 2 && item.finalFeedback?.length ? `<div class="record-field"><span>${state.round2Decision?.status === "new" ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
+      ${item.round === 2 && !round2Hidden && item.finalFeedback?.length ? `<div class="record-field"><span>${state.round2Decision?.status === "new" ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
   }
@@ -816,6 +859,7 @@
       <div class="record-identity">
         <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
         <div><span>參與者身份</span><strong>${escapeHtml(state.participant.role)}</strong></div>
+        <div><span>是否首次參加</span><strong>${escapeHtml(({ yes: "是，這是第一次", no: "否，我之前參加過", unsure: "不確定" })[state.participant.firstParticipation] || "—")}</strong></div>
         <div><span>目前狀態</span><strong>${decision}</strong></div>
       </div>
       <div class="record-rounds">

@@ -1,9 +1,10 @@
-import { allowMethod, cleanText, handleError, json, participantAuth, rateLimit, rpc, select, validateOrigin } from "./_lib.js";
+import { allowMethod, cleanText, handleError, json, participantAuth, rateLimit, rpc, validateOrigin } from "./_lib.js";
 import { evaluatePitch } from "./_ai.js";
 
-function participantResult(value) {
+function participantResult(value, hideScore = false) {
   if (!value) return value;
   const { neutral_summary: _neutralSummary, dimension_scores: _dimensionScores, ...safe } = value;
+  if (hideScore) delete safe.score;
   return safe;
 }
 
@@ -16,18 +17,6 @@ async function assignedFeedback(auth) {
   if (!result) throw new Error("Unable to assign feedback condition");
   const { condition: _condition, ...safe } = result;
   return safe;
-}
-
-async function round2ConclusionFeedback(auth, submissionId) {
-  // Authentication and ownership have already been checked by
-  // get_experiment_submission/start_pitch_submission before this helper runs.
-  const rows = await select(
-    `submissions?participant_id=eq.${encodeURIComponent(auth.participantId)}`
-      + `&id=eq.${encodeURIComponent(submissionId)}&select=conclusion_text`,
-  );
-  return Array.isArray(rows) && Array.isArray(rows[0]?.conclusion_text)
-    ? rows[0].conclusion_text
-    : [];
 }
 
 export default async function handler(request, response) {
@@ -77,10 +66,10 @@ export default async function handler(request, response) {
         p_session_token_hash: auth.tokenHash,
         p_submission_id: reserved.submission_id,
       });
-      const completed = participantResult(Array.isArray(rows) ? rows[0] : rows);
+      const completed = participantResult(Array.isArray(rows) ? rows[0] : rows, round === 2);
       const feedback = round === 1
         ? await assignedFeedback(auth)
-        : { final_feedback: await round2ConclusionFeedback(auth, reserved.submission_id) };
+        : {};
       json(response, 200, { ...completed, ...feedback });
       return;
     }
@@ -99,13 +88,15 @@ export default async function handler(request, response) {
         p_session_token_hash: auth.tokenHash,
         p_submission_id: reserved.submission_id,
         p_category: evaluation.category,
-        p_score: evaluation.score,
-        p_problem_user_score: evaluation.points.problem_user_specificity,
-        p_need_significance_score: evaluation.points.need_significance,
-        p_problem_solution_fit_score: evaluation.points.problem_solution_fit,
-        p_value_mechanism_score: evaluation.points.value_mechanism,
-        p_testability_score: evaluation.points.testability,
-        p_dimension_scores: evaluation.dimensionScores,
+        p_score_exact: evaluation.score,
+        p_novelty_rating: evaluation.dimensionScores.novelty.rating,
+        p_novelty_reason: evaluation.dimensionScores.novelty.reason,
+        p_workability_rating: evaluation.dimensionScores.workability.rating,
+        p_workability_reason: evaluation.dimensionScores.workability.reason,
+        p_relevance_rating: evaluation.dimensionScores.relevance.rating,
+        p_relevance_reason: evaluation.dimensionScores.relevance.reason,
+        p_specificity_rating: evaluation.dimensionScores.specificity.rating,
+        p_specificity_reason: evaluation.dimensionScores.specificity.reason,
         p_neutral_summary: evaluation.neutralSummary,
         p_priority_concerns: evaluation.priorityConcerns,
         p_inquiry_text: evaluation.inquiryText,
@@ -115,17 +106,19 @@ export default async function handler(request, response) {
         p_word_count: length,
         p_edit_events: editEvents,
         p_rubric_version: evaluation.rubricVersion,
-        p_prompt_version: evaluation.promptVersion,
+        p_scoring_prompt_version: evaluation.scoringPromptVersion,
+        p_feedback_prompt_version: evaluation.feedbackPromptVersion,
         p_model_name: evaluation.model,
-        p_scoring_response_id: evaluation.responseId,
+        p_scoring_response_id: evaluation.scoringResponseId,
+        p_feedback_response_id: evaluation.feedbackResponseId,
         p_input_tokens: evaluation.inputTokens,
         p_output_tokens: evaluation.outputTokens,
         p_ai_latency_ms: evaluation.latencyMs,
       });
-      const completed = participantResult(Array.isArray(completedRows) ? completedRows[0] : completedRows);
+      const completed = participantResult(Array.isArray(completedRows) ? completedRows[0] : completedRows, round === 2);
       const feedback = round === 1
         ? await assignedFeedback(auth)
-        : { final_feedback: evaluation.conclusionText };
+        : {};
       json(response, 201, { ...completed, ...feedback });
     } catch (error) {
       await rpc("fail_pitch_submission", {

@@ -66,7 +66,19 @@ To add the required five-item Feedback perception survey, partial-response recov
 
 The survey is shown only after the participant has kept Version 0 or successfully submitted Version 1. Its responses do not modify the saved experimental condition, final score, completion record or prize eligibility.
 
-Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. These migrations add the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the locked five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking.
+To add the required self-report question about whether this is the participant's first Pitch Challenge attempt, run:
+
+`supabase/migrations/016_first_participation_self_report.sql`
+
+Historical participants remain `null`. New responses are exported as `yes`, `no`, or `unsure`. This field is descriptive only: it does not block repeat participation, affect condition assignment, or change prize eligibility.
+
+To replace the legacy five-dimension scorer with the context-adapted Dean et al. (2006) four-dimension rubric, preserve exact scores, separate scoring from matched-feedback generation, and keep legacy records distinguishable, run:
+
+`supabase/migrations/017_dean_four_dimension_rubric.sql`
+
+New records use `dean-2006-context-adapted-four-dimension-v1`. The migration does not backfill or reinterpret legacy five-dimension fields. It stores Novelty, Workability, Relevance and Specificity ratings and reasons, plus the exact 0–100 score, scoring/feedback prompt versions and scoring timestamp. The public leaderboard is limited to the active rubric so historical and new scores are not ranked together. This is an adapted research rubric informed by Dean et al. (2006), not a validated AI scale.
+
+Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged.
 
 ## 2. Collect the server credentials
 

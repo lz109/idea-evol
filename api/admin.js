@@ -7,15 +7,19 @@ function csvCell(value) {
 }
 
 async function adminRows(order) {
-  const [rows, contacts, round2Choices, feedbackSurveys] = await Promise.all([
+  const [rows, contacts, round2Choices, feedbackSurveys, participationHistory, fourDimensionScores] = await Promise.all([
     selectAll(`admin_export?select=*&order=${order}`),
     selectAll("admin_contacts?select=*"),
     selectAll("admin_round2_choices?select=*"),
     selectAll("admin_feedback_perception_surveys?select=*"),
+    selectAll("admin_participation_history?select=*"),
+    selectAll("admin_four_dimension_scores?select=*"),
   ]);
   const contactByParticipant = new Map((contacts || []).map((item) => [item.participant_id, item]));
   const choiceByParticipant = new Map((round2Choices || []).map((item) => [item.participant_id, item.choice_mode]));
   const surveyByParticipant = new Map((feedbackSurveys || []).map((item) => [item.participant_id, item]));
+  const participationByParticipant = new Map((participationHistory || []).map((item) => [item.participant_id, item.first_participation_self_report]));
+  const fourDimensionsBySubmission = new Map((fourDimensionScores || []).map((item) => [item.submission_id, item]));
   return (rows || []).map((row) => {
     const feedbackSurvey = surveyByParticipant.get(row.participant_id) || {
       useful: null,
@@ -37,6 +41,8 @@ async function adminRows(order) {
       ...(contactByParticipant.get(row.participant_id) || {}),
       ...feedbackSurvey,
       round2_choice_mode: choiceByParticipant.get(row.participant_id) || null,
+      first_participation_self_report: participationByParticipant.get(row.participant_id) || null,
+      ...(row.submission_id ? fourDimensionsBySubmission.get(row.submission_id) || {} : {}),
     };
   });
 }
