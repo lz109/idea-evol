@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = normalize(join(fileURLToPath(new URL("..", import.meta.url))));
 const port = Number(process.env.PORT || 3000);
-const apiRoutes = new Set(["participants", "submissions", "feedback", "decision", "survey", "events", "leaderboard", "contact-email", "admin"]);
+const apiRoutes = new Set(["participants", "submissions", "feedback", "decision", "survey", "events", "leaderboard", "contact-email", "speech-token", "admin"]);
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",

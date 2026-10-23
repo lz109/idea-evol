@@ -203,6 +203,18 @@ textarea { width: 100%; min-height: 135px; resize: vertical; padding: 16px; bord
 textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 4px rgba(217,240,107,.35); }
 textarea::placeholder { color: #9ba59f; }
 .pitch-textarea { min-height: 230px; }
+.pitch-textarea.is-listening { background: #fbfff0; border-color: #9db33d; box-shadow: 0 0 0 4px rgba(217,240,107,.3); }
+.voice-input-card { margin-top: 12px; padding: 14px; border: 1px solid #cfd9cf; border-radius: 16px; background: var(--soft-green); }
+.voice-input-head { margin-bottom: 12px; display: flex; align-items: end; justify-content: space-between; gap: 14px; }
+.voice-input-head > div strong { display: block; margin-bottom: 3px; font-size: 14px; }
+.voice-input-head > div span { display: block; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.voice-input-head label { color: var(--muted); font-size: 11px; font-weight: 700; }
+.voice-input-head select { min-height: 38px; margin-top: 4px; padding: 6px 30px 6px 10px; border: 1px solid #becac1; border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
+.voice-record-button { width: 100%; min-height: 46px; border: 1px solid var(--ink); border-radius: 13px; background: var(--card); color: var(--ink); font-weight: 700; cursor: pointer; }
+.voice-record-button span { color: #c84d3a; }
+.voice-record-button.is-recording { background: #fff0ec; border-color: #d77a68; }
+.voice-record-button:disabled { cursor: wait; opacity: .65; }
+.voice-status { min-height: 18px; margin: 8px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 .counter-row { margin-top: 8px; display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
 .count.good { color: #45863d; font-weight: 700; }
 .count.over { color: var(--danger); font-weight: 700; }
@@ -488,6 +500,8 @@ textarea::placeholder { color: #9ba59f; }
 .empty-results { padding: 50px 20px; border: 1px dashed #cad2cc; border-radius: 20px; color: var(--muted); text-align: center; }
 .empty-results p { margin: 5px 0 0; font-size: 13px; }
 @media (max-width: 640px) {
+  .voice-input-head { align-items: stretch; flex-direction: column; }
+  .voice-input-head select { width: 100%; }
   .admin-header, .admin-toolbar { align-items: flex-start; flex-direction: column; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .condition-stats { grid-template-columns: 1fr; }

@@ -99,6 +99,38 @@
     "價值創造：": ["价值创造：", "Value creation:"],
     "你的方案會帶來什麼改善或價值？": ["你的方案会带来什么改善或价值？", "What improvement or value will your solution create?"],
     "最多 500 字": ["最多 500 字", "Maximum 500 words"],
+    "語音輸入": ["语音输入", "Voice input"],
+    "錄音轉成文字後仍可修改；活動現場建議使用設備內建麥克風。": ["录音转成文字后仍可修改；活动现场建议使用设备内置麦克风。", "You can edit the transcript. At the event, use your device's built-in microphone for the most reliable experience."],
+    "錄音語言": ["录音语言", "Spoken language"],
+    "普通話": ["普通话", "Mandarin"],
+    "粵語": ["粤语", "Cantonese"],
+    "國語（繁體）": ["国语（繁体）", "Mandarin (Traditional Chinese)"],
+    "開始語音輸入": ["开始语音输入", "Start voice input"],
+    "停止語音輸入": ["停止语音输入", "Stop voice input"],
+    "最長錄音 90 秒；轉寫內容不會自動提交。": ["最长录音 90 秒；转写内容不会自动提交。", "Record for up to 90 seconds. The transcript will not be submitted automatically."],
+    "正在連接語音服務…": ["正在连接语音服务…", "Connecting to voice transcription…"],
+    "正在連接香港區域的即時轉寫服務…": ["正在连接香港区域的实时转写服务…", "Connecting to real-time transcription in Hong Kong…"],
+    "連接語音服務逾時，請重新嘗試。": ["连接语音服务超时，请重试。", "Connecting to voice transcription timed out. Please try again."],
+    "正在完成轉寫…": ["正在完成转写…", "Finishing transcription…"],
+    "正在完成最後一段文字…": ["正在完成最后一段文字…", "Finishing the last section…"],
+    "已轉成文字。請檢查並修改後再提交。": ["已转成文字。请检查并修改后再提交。", "Transcription complete. Review and edit it before submitting."],
+    "此瀏覽器暫不支援錄音，請使用文字輸入或更新瀏覽器。": ["此浏览器暂不支持录音，请使用文字输入或更新浏览器。", "This browser does not support recording. Please type your idea or update the browser."],
+    "需要允許麥克風權限才能使用語音輸入。": ["需要允许麦克风权限才能使用语音输入。", "Microphone permission is required for voice input."],
+    "正在取得麥克風權限…": ["正在获取麦克风权限…", "Requesting microphone access…"],
+    "麥克風已連接，正在連接即時轉寫服務…": ["麦克风已连接，正在连接实时转写服务…", "Microphone connected. Connecting to live transcription…"],
+    "需要允許麥克風權限才能使用語音輸入。請在瀏覽器網站設定中允許麥克風。": ["需要允许麦克风权限才能使用语音输入。请在浏览器网站设置中允许麦克风。", "Microphone permission is required. Allow microphone access in this site's browser settings."],
+    "找不到可用的麥克風。請連接或啟用麥克風後再試。": ["找不到可用的麦克风。请连接或启用麦克风后再试。", "No microphone was found. Connect or enable a microphone and try again."],
+    "無法讀取麥克風。請關閉正在使用麥克風的其他程式，並在瀏覽器中選擇正確的輸入裝置。": ["无法读取麦克风。请关闭正在使用麦克风的其他程序，并在浏览器中选择正确的输入设备。", "The microphone could not be read. Close other apps using it and select the correct input device in your browser."],
+    "無法開始錄音。請檢查瀏覽器的麥克風權限和輸入裝置。": ["无法开始录音。请检查浏览器的麦克风权限和输入设备。", "Recording could not start. Check the browser's microphone permission and input device."],
+    "麥克風已中斷。請檢查輸入裝置後再試。": ["麦克风已中断。请检查输入设备后再试。", "The microphone disconnected. Check the input device and try again."],
+    "無法連接即時轉寫服務，請稍後再試。": ["无法连接实时转写服务，请稍后再试。", "Live transcription could not be reached. Please try again later."],
+    "無法開始錄音，請重新嘗試或使用文字輸入。": ["无法开始录音，请重试或使用文字输入。", "Recording could not start. Please try again or type your idea."],
+    "沒有辨識到語音，請靠近麥克風再試一次。": ["没有识别到语音，请靠近麦克风再试一次。", "No speech was detected. Please move closer to the microphone and try again."],
+    "錄音檔案過大，請縮短內容後再試。": ["录音文件过大，请缩短内容后重试。", "The recording is too large. Please make it shorter and try again."],
+    "轉寫時間較長，請重新錄音或改用文字輸入。": ["转写时间较长，请重新录音或改用文字输入。", "Transcription is taking too long. Please record again or type your idea."],
+    "無法完成轉寫，已保留目前辨識到的文字。": ["无法完成转写，已保留目前识别到的文字。", "Transcription could not finish. The text already recognized has been kept."],
+    "即時轉寫已中止，已保留目前辨識到的文字。": ["实时转写已中止，已保留目前识别到的文字。", "Real-time transcription stopped. The text already recognized has been kept."],
+    "無法開始即時轉寫，請重新嘗試或使用文字輸入。": ["无法开始实时转写，请重试或使用文字输入。", "Real-time transcription could not start. Please try again or type your idea."],
     "正在整理 Feedback…": ["正在整理 Feedback…", "Preparing your Feedback…"],
     "我們正在閱讀你的 Pitch，並準備簡潔、可行動的 Feedback。": ["我们正在阅读你的 Pitch，并准备简洁、可执行的 Feedback。", "We are reading your Pitch and preparing concise, actionable Feedback."],
     "第二輪結果": ["第二轮结果", "Round 2 results"],
@@ -290,6 +322,18 @@
     if (/^距離獎品還差 \d+ 分$/.test(value)) {
       const n = value.match(/\d+/)[0];
       return language === "en" ? `${n} points away from a prize` : `距离奖品还差 ${n} 分`;
+    }
+    if (/^錄音中 \d{2}:\d{2} · 完成後請點擊停止$/.test(value)) {
+      const duration = value.match(/\d{2}:\d{2}/)[0];
+      return language === "en" ? `Recording ${duration} · Tap stop when finished` : value.replace("錄音中", "录音中").replace("完成後請點擊停止", "完成后请点击停止");
+    }
+    if (/^正在轉成文字… \d+%$/.test(value)) {
+      const percent = value.match(/\d+%/)[0];
+      return language === "en" ? `Transcribing… ${percent}` : value.replace("正在轉成文字", "正在转成文字");
+    }
+    if (/^正在即時轉寫 \d{2}:\d{2} · 說出的文字會顯示在輸入框$/.test(value)) {
+      const duration = value.match(/\d{2}:\d{2}/)[0];
+      return language === "en" ? `Live transcription ${duration} · Your speech appears in the text box` : value.replace("正在即時轉寫", "正在实时转写").replace("說出的文字會顯示在輸入框", "说出的文字会显示在输入框");
     }
     return t(value);
   }

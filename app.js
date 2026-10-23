@@ -14,6 +14,9 @@
   let toastTimer;
   let draftSaveTimer;
   let surveySaveTimer;
+  let activeRecognizer = null;
+  let activeMicrophoneStream = null;
+  let voiceTimer = null;
 
   const FEEDBACK_SURVEY_KEYS = ["useful", "fair", "acceptance", "improvementWillingness", "understood"];
 
@@ -34,7 +37,7 @@
       schemaVersion: 4,
       participant: null,
       submissions: [],
-      draft: { round: 1, pitch: "", startedAt: null, editEvents: 0, submissionAttempts: 0 },
+      draft: { round: 1, pitch: "", startedAt: null, editEvents: 0, submissionAttempts: 0, voiceLanguage: null },
       screen: "welcome",
       language: localStorage.getItem("pitch-language") || "zh-Hans",
       round2Decision: null,
@@ -62,6 +65,7 @@
         delete saved.draft.assumption;
         if (!Number.isFinite(saved.draft.editEvents)) saved.draft.editEvents = 0;
         if (!Number.isFinite(saved.draft.submissionAttempts)) saved.draft.submissionAttempts = 0;
+        if (!["zh-CN", "zh-HK", "zh-TW", "en-US"].includes(saved.draft.voiceLanguage)) saved.draft.voiceLanguage = null;
         const survey = saved.feedbackSurvey || blankFeedbackSurvey();
         survey.answers = Object.fromEntries(FEEDBACK_SURVEY_KEYS.map((key) => {
           const value = Number(survey.answers?.[key]);
@@ -351,6 +355,42 @@
     return value === "Questions to consider" ? "需要思考的問題" : value === "Areas to strengthen" ? "需要加強的部分" : value;
   }
 
+  function defaultVoiceLanguage() {
+    if (interfaceLanguage() === "en") return "en-US";
+    if (interfaceLanguage() === "zh-Hant") return "zh-HK";
+    return "zh-CN";
+  }
+
+  function releaseMicrophone() {
+    const stream = activeMicrophoneStream;
+    activeMicrophoneStream = null;
+    for (const track of stream?.getTracks?.() || []) {
+      try { track.stop(); } catch (_) { /* track already stopped */ }
+    }
+  }
+
+  function microphoneErrorMessage(error) {
+    if (["NotAllowedError", "SecurityError", "PermissionDeniedError"].includes(error?.name)) {
+      return "需要允許麥克風權限才能使用語音輸入。請在瀏覽器網站設定中允許麥克風。";
+    }
+    if (["NotFoundError", "DevicesNotFoundError"].includes(error?.name)) {
+      return "找不到可用的麥克風。請連接或啟用麥克風後再試。";
+    }
+    if (["NotReadableError", "TrackStartError", "AbortError"].includes(error?.name)) {
+      return "無法讀取麥克風。請關閉正在使用麥克風的其他程式，並在瀏覽器中選擇正確的輸入裝置。";
+    }
+    return "無法開始錄音。請檢查瀏覽器的麥克風權限和輸入裝置。";
+  }
+
+  function isMicrophoneFailure(error) {
+    const knownNames = [
+      "NotAllowedError", "SecurityError", "PermissionDeniedError", "NotFoundError",
+      "DevicesNotFoundError", "NotReadableError", "TrackStartError", "AbortError",
+    ];
+    const detail = `${error?.name || ""} ${error?.message || error || ""}`;
+    return knownNames.includes(error?.name) || /(microphone|audio\s*device|audiocontext|webaudio|media.?stream|track)/i.test(detail);
+  }
+
   function renderCompose() {
     const round = state.draft.round;
     const isSecond = round === 2;
@@ -376,6 +416,21 @@
         <div class="field">
           <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 500 字</span></label>
           <textarea id="pitch" class="pitch-textarea" maxlength="10000">${escapeHtml(state.draft.pitch || "")}</textarea>
+          <div class="voice-input-card">
+            <div class="voice-input-head">
+              <div><strong>語音輸入</strong><span>錄音轉成文字後仍可修改；活動現場建議使用設備內建麥克風。</span></div>
+              <label>錄音語言
+                <select id="voice-language">
+                  <option value="zh-CN">普通話</option>
+                  <option value="zh-HK">粵語</option>
+                  <option value="zh-TW">國語（繁體）</option>
+                  <option value="en-US">English</option>
+                </select>
+              </label>
+            </div>
+            <button id="voice-record" class="voice-record-button" type="button"><span aria-hidden="true">●</span> 開始語音輸入</button>
+            <p id="voice-status" class="voice-status" aria-live="polite">最長錄音 90 秒；轉寫內容不會自動提交。</p>
+          </div>
           <div class="counter-row counter-row-end"><span id="pitch-count" class="count">0 / 500 字</span></div>
         </div>
         <div class="sticky-action"><button id="submit-pitch" class="button" type="button" disabled>${isSecond ? "提交最終版本" : "提交 Version 0"} <span aria-hidden="true">↗</span></button></div>
@@ -383,20 +438,187 @@
 
     const pitch = document.querySelector("#pitch");
     const submit = document.querySelector("#submit-pitch");
-    const update = () => {
+    const voiceButton = document.querySelector("#voice-record");
+    const voiceStatus = document.querySelector("#voice-status");
+    const voiceLanguage = document.querySelector("#voice-language");
+    let voiceBusy = false;
+    let voiceFinalizing = false;
+    let insertionPoint = pitch.selectionStart || pitch.value.length;
+    let recordingStartedAt = 0;
+    let recordingCounter = null;
+    let baseBefore = "";
+    let baseAfter = "";
+    let finalTranscript = "";
+    voiceLanguage.value = state.draft.voiceLanguage || defaultVoiceLanguage();
+    state.draft.voiceLanguage = voiceLanguage.value;
+    const update = ({ persist = true } = {}) => {
       state.draft.pitch = pitch.value;
       const count = textLength(pitch.value);
       const countNode = document.querySelector("#pitch-count");
       countNode.textContent = `${count} / 500 字`;
       countNode.className = `count ${count > 0 && count <= 500 ? "good" : count > 500 ? "over" : ""}`;
-      submit.disabled = count < 1 || count > 500;
-      saveState();
+      submit.disabled = voiceBusy || count < 1 || count > 500;
+      if (persist) saveState();
     };
     const edited = () => {
       state.draft.editEvents += 1; update();
       clearTimeout(draftSaveTimer);
       draftSaveTimer = setTimeout(() => track(isSecond ? "idea_v1_saved" : "idea_v0_saved", { editEvents: state.draft.editEvents }), 900);
     };
+    const setVoiceStatus = (message) => { voiceStatus.textContent = message; };
+    const livePitch = (interim = "") => {
+      const transcript = [finalTranscript, interim].filter(Boolean).join(" ").trim();
+      const separatorBefore = baseBefore && transcript && !/\s$/.test(baseBefore) ? " " : "";
+      const separatorAfter = baseAfter && transcript && !/^\s/.test(baseAfter) ? " " : "";
+      pitch.value = `${baseBefore}${separatorBefore}${transcript}${separatorAfter}${baseAfter}`;
+      update({ persist: !interim });
+    };
+    const finishVoiceInteraction = (message, isError = false) => {
+      if (voiceFinalizing) return;
+      voiceFinalizing = true;
+      voiceBusy = false;
+      clearInterval(recordingCounter);
+      clearTimeout(voiceTimer);
+      pitch.readOnly = false;
+      pitch.classList.remove("is-listening");
+      voiceButton.disabled = false;
+      voiceButton.classList.remove("is-recording");
+      voiceButton.innerHTML = '<span aria-hidden="true">●</span> 開始語音輸入';
+      voiceLanguage.disabled = false;
+      const recognizer = activeRecognizer;
+      activeRecognizer = null;
+      try { recognizer?.close(); } catch (_) { /* already closed */ }
+      releaseMicrophone();
+      livePitch("");
+      if (finalTranscript) state.draft.editEvents += 1;
+      update();
+      setVoiceStatus(message);
+      const durationSeconds = recordingStartedAt ? Math.max(0, Math.round((Date.now() - recordingStartedAt) / 1000)) : 0;
+      track(isError ? "voice_transcription_failed" : "voice_transcription_completed", {
+        languageCode: voiceLanguage.value,
+        durationSeconds,
+        characterCount: finalTranscript.length,
+      });
+      if (isError) showToast(message);
+      pitch.focus();
+    };
+    const stopRecognition = () => {
+      if (!activeRecognizer || voiceFinalizing) return;
+      voiceButton.disabled = true;
+      voiceButton.textContent = "正在完成轉寫…";
+      setVoiceStatus("正在完成最後一段文字…");
+      activeRecognizer.stopContinuousRecognitionAsync(
+        () => finishVoiceInteraction(finalTranscript ? "已轉成文字。請檢查並修改後再提交。" : "沒有辨識到語音，請靠近麥克風再試一次。", !finalTranscript),
+        () => finishVoiceInteraction("無法完成轉寫，已保留目前辨識到的文字。", true),
+      );
+    };
+    voiceLanguage.addEventListener("change", () => {
+      state.draft.voiceLanguage = voiceLanguage.value;
+      saveState();
+    });
+    voiceButton.addEventListener("click", async () => {
+      if (activeRecognizer) {
+        stopRecognition();
+        return;
+      }
+      if (!window.SpeechSDK || !navigator.mediaDevices?.getUserMedia) {
+        showToast("此瀏覽器暫不支援錄音，請使用文字輸入或更新瀏覽器。");
+        return;
+      }
+      try {
+        insertionPoint = pitch.selectionStart ?? pitch.value.length;
+        voiceBusy = true;
+        voiceFinalizing = false;
+        recordingStartedAt = 0;
+        finalTranscript = "";
+        baseBefore = pitch.value.slice(0, insertionPoint);
+        baseAfter = pitch.value.slice(insertionPoint);
+        voiceLanguage.disabled = true;
+        voiceButton.disabled = true;
+        voiceButton.textContent = "正在連接語音服務…";
+        setVoiceStatus("正在取得麥克風權限…");
+        update();
+
+        const microphoneStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+          video: false,
+        });
+        const microphoneTrack = microphoneStream.getAudioTracks()[0];
+        if (!microphoneTrack || microphoneTrack.readyState !== "live") {
+          for (const track of microphoneStream.getTracks()) track.stop();
+          const microphoneError = new Error("No live microphone track");
+          microphoneError.name = "NotReadableError";
+          throw microphoneError;
+        }
+        activeMicrophoneStream = microphoneStream;
+        microphoneTrack.addEventListener("ended", () => {
+          if (!voiceFinalizing) finishVoiceInteraction("麥克風已中斷。請檢查輸入裝置後再試。", true);
+        }, { once: true });
+        setVoiceStatus("麥克風已連接，正在連接即時轉寫服務…");
+
+        const authorization = await apiRequest("/api/speech-token", {
+          method: "POST",
+          timeoutMs: 20_000,
+          timeoutMessage: "連接語音服務逾時，請重新嘗試。",
+          body: JSON.stringify({}),
+        });
+        const speechConfig = SpeechSDK.SpeechConfig.fromAuthorizationToken(authorization.token, authorization.region);
+        speechConfig.speechRecognitionLanguage = voiceLanguage.value;
+        speechConfig.setProperty(SpeechSDK.PropertyId.SpeechServiceConnection_InitialSilenceTimeoutMs, "10000");
+        speechConfig.setProperty(SpeechSDK.PropertyId.SpeechServiceConnection_EndSilenceTimeoutMs, "1200");
+        const audioConfig = SpeechSDK.AudioConfig.fromStreamInput(microphoneStream);
+        const recognizer = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
+        activeRecognizer = recognizer;
+
+        recognizer.recognizing = (_, event) => {
+          if (event.result?.text) livePitch(event.result.text);
+        };
+        recognizer.recognized = (_, event) => {
+          if (event.result?.reason === SpeechSDK.ResultReason.RecognizedSpeech && event.result.text) {
+            finalTranscript = [finalTranscript, event.result.text].filter(Boolean).join(" ").trim();
+            livePitch("");
+          }
+        };
+        recognizer.canceled = (_, event) => {
+          const detail = event?.errorDetails ? String(event.errorDetails).slice(0, 160) : "";
+          console.warn("Azure speech recognition canceled", detail);
+          finishVoiceInteraction("即時轉寫已中止，已保留目前辨識到的文字。", true);
+        };
+        recognizer.sessionStopped = () => {
+          if (!voiceFinalizing) finishVoiceInteraction(finalTranscript ? "已轉成文字。請檢查並修改後再提交。" : "沒有辨識到語音，請靠近麥克風再試一次。", !finalTranscript);
+        };
+
+        recognizer.startContinuousRecognitionAsync(() => {
+          recordingStartedAt = Date.now();
+          pitch.readOnly = true;
+          pitch.classList.add("is-listening");
+          voiceButton.disabled = false;
+          voiceButton.classList.add("is-recording");
+          voiceButton.innerHTML = '<span aria-hidden="true">■</span> 停止語音輸入';
+          let elapsed = 0;
+          setVoiceStatus("正在即時轉寫 00:00 · 說出的文字會顯示在輸入框");
+          recordingCounter = setInterval(() => {
+            elapsed += 1;
+            setVoiceStatus(`正在即時轉寫 ${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")} · 說出的文字會顯示在輸入框`);
+          }, 1_000);
+          track("voice_transcription_started", { languageCode: voiceLanguage.value });
+          voiceTimer = setTimeout(stopRecognition, 90_000);
+        }, (error) => {
+          console.warn("Unable to start Azure speech recognition", error);
+          finishVoiceInteraction("無法開始即時轉寫，請重新嘗試或使用文字輸入。", true);
+        });
+      } catch (error) {
+        console.warn("Unable to initialize microphone", error?.name || "UnknownError", error?.message || error);
+        const message = isMicrophoneFailure(error)
+          ? microphoneErrorMessage(error)
+          : (error?.message || "無法連接即時轉寫服務，請稍後再試。");
+        finishVoiceInteraction(message, true);
+      }
+    });
     pitch.addEventListener("input", edited);
     submit.addEventListener("click", submitPitch);
     update();

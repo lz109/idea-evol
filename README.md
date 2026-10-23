@@ -11,12 +11,15 @@ npm run dev
 
 然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `018_pitch_500_limit.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
+语音输入采用 Azure Speech 香港 `eastasia` 区域实时转写。启用步骤见 [`docs/AZURE_SPEECH_SETUP.md`](docs/AZURE_SPEECH_SETUP.md)。
+
 ## 已包含
 
 - 匿名 participant UUID 與 6 位短碼
 - 首页选择简体中文、English 或繁體中文；开始后锁定，并以该语言生成 Feedback
 - Version 0 評分完成後，由服務端立即平衡分配至 `inquiry` 或 `conclusion`
 - 單一 pitch 輸入框，以文字引導參與者先說明問題、再提出 solution，並自動保存草稿
+- 可选择普通话、粤语、繁体国语或英语；Azure Speech 会把文字实时显示在输入框，停止后由参与者检查和修改
 - 以內容無關的開放式提示收集最多 500 字的 Pitch，不設最低字數
 - 兩輪提交；第二輪預填第一輪內容
 - Round 1 同頁顯示總分和實驗組對應的文字 Feedback，不向參與者顯示具體評分維度
