@@ -8,7 +8,7 @@ Create a Supabase project in a region close to the Vercel Functions region. Open
 
 `supabase/migrations/001_initial.sql`
 
-Run it once. It creates the tables, indexes, balanced-randomization function, rate-limit function, safe leaderboard view and admin export view.
+Run it once. It creates the tables, indexes, balanced-randomization function, rate-limit function and internal research views.
 
 Then run:
 
@@ -18,7 +18,7 @@ If `002_ai_evaluation.sql` was run before the ambiguity fix was added, also run:
 
 `supabase/migrations/003_fix_start_submission_ambiguity.sql`
 
-To enable expandable full pitches in the anonymous leaderboard, run:
+Migration 004 is retained in the historical migration sequence, although the current participant app no longer exposes a leaderboard. Run:
 
 `supabase/migrations/004_expand_leaderboard_pitches.sql`
 
@@ -76,13 +76,13 @@ To replace the legacy five-dimension scorer with the context-adapted Dean et al.
 
 `supabase/migrations/017_dean_four_dimension_rubric.sql`
 
-New records use `dean-2006-context-adapted-four-dimension-v1`. The migration does not backfill or reinterpret legacy five-dimension fields. It stores Novelty, Workability, Relevance and Specificity ratings and reasons, plus the exact 0–100 score, scoring/feedback prompt versions and scoring timestamp. The public leaderboard is limited to the active rubric so historical and new scores are not ranked together. This is an adapted research rubric informed by Dean et al. (2006), not a validated AI scale.
+New records use `dean-2006-context-adapted-four-dimension-v1`. The migration does not backfill or reinterpret legacy five-dimension fields. It stores Novelty, Workability, Relevance and Specificity ratings and reasons, plus the exact 0–100 score, scoring/feedback prompt versions and scoring timestamp. Historical leaderboard views remain restricted to the service role and are not exposed by the current app. This is an adapted research rubric informed by Dean et al. (2006), not a validated AI scale.
 
 To increase the participant-facing idea limit to 500 English words or 500 Chinese characters, and expand the raw database storage guard accordingly, run:
 
 `supabase/migrations/018_pitch_500_limit.sql`
 
-Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, the expandable leaderboard, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged.
+Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, historical leaderboard support, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged. The current participant app does not expose a leaderboard endpoint or interface.
 
 ## 2. Collect the server credentials
 
@@ -147,4 +147,4 @@ For each language, submit Version 0 and confirm in Supabase that `evaluation_sta
 - IP addresses are salted and hashed for rate limiting, never stored raw.
 - CSV cells beginning with formula characters are neutralized.
 - Contact collection is optional. The affirmative save button records explicit consent for future outreach and does not send an email.
-- Contact emails and consent timestamps are available only through the authenticated admin endpoint and CSV export; they are never exposed in the public leaderboard.
+- Contact emails and consent timestamps are linked to the participant research record and available only through the authenticated admin endpoint and CSV export; they are not exposed through participant-facing endpoints.

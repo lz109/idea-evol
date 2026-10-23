@@ -11,6 +11,7 @@
   const toast = document.querySelector("#toast");
   const dialog = document.querySelector("#data-dialog");
   const preview = document.querySelector("#data-preview");
+  const consentDialog = document.querySelector("#consent-dialog");
 
   let toastTimer;
   let draftSaveTimer;
@@ -217,15 +218,15 @@
         </div>
         <div class="card">
           <label class="consent-row">
-            <input id="consent" type="checkbox" />
-            <span>我同意我的匿名回答被用於教學及研究分析，並了解可隨時停止參與。</span>
+            <input id="consent" type="checkbox" aria-label="我已閱讀研究參與及資料私隱同意書，並自願同意參與及記錄我的回答。" />
+            <span>我已閱讀 <a id="consent-details" class="consent-link" href="#research-consent" aria-haspopup="dialog">Research Participation &amp; Data Privacy Consent</a>，並自願同意參與及記錄我的回答。</span>
           </label>
-          <p class="privacy-note">不需註冊。我們會建立匿名編號，將你的兩次提交配對。完成後可選擇提供電郵並同意接收未來活動資訊；如提供，電郵會與本次記錄關聯。</p>
           <button id="welcome-next" class="button" type="button" disabled>開始體驗 <span aria-hidden="true">→</span></button>
         </div>
       </section>`;
 
     const consent = document.querySelector("#consent");
+    const consentDetails = document.querySelector("#consent-details");
     const next = document.querySelector("#welcome-next");
     const languageInputs = [...document.querySelectorAll('input[name="interface-language"]')];
     const updateNext = () => { next.disabled = !consent.checked || !languageInputs.some((input) => input.checked); };
@@ -237,6 +238,11 @@
       location.reload();
     }));
     consent.addEventListener("change", updateNext);
+    consentDetails.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      consentDialog.showModal();
+    });
     next.addEventListener("click", () => {
       state.language = document.querySelector('input[name="interface-language"]:checked').value;
       localStorage.setItem(LANGUAGE_KEY, state.language);
@@ -684,82 +690,6 @@
     app.innerHTML = `<section class="screen loading-screen"><div><div class="loader-orbit"></div><p class="eyebrow">Reviewing your idea</p><h2>正在整理結果…</h2></div></section>`;
   }
 
-  function pitchCategory(text) {
-    if (/學|学|校|student|learn|education/i.test(text)) return "教育與校園";
-    if (/環境|环境|碳|回收|green|climate|waste/i.test(text)) return "環境與永續";
-    if (/健康|醫|医|wellbeing|health/i.test(text)) return "健康與生活";
-    if (/社區|社区|長者|长者|community|elderly/i.test(text)) return "社區與共融";
-    return "創新服務";
-  }
-
-  function pitchPreview(pitch) {
-    const clean = pitch.trim().replace(/\s+/g, " ");
-    return Array.from(clean).slice(0, 30).join("") + (Array.from(clean).length > 30 ? "…" : "");
-  }
-
-  function renderLeaderboard(item) {
-    return `
-      <details class="leaderboard" open>
-        <summary class="leaderboard-head">
-          <div><p class="eyebrow">Live leaderboard</p><h3>看看高分 pitch</h3></div>
-          <div class="leaderboard-head-meta">
-            <span id="leaderboard-count" class="leaderboard-count">—</span>
-            <span class="leaderboard-chevron" aria-hidden="true">⌄</span>
-          </div>
-        </summary>
-        <div class="leaderboard-content">
-          <p class="leaderboard-note">排行榜使用匿名編號。點擊一個 pitch 查看完整內容。</p>
-          <ol id="leaderboard-list" class="leaderboard-list"><li class="leaderboard-loading">正在載入即時排行榜…</li></ol>
-        </div>
-      </details>`;
-  }
-
-  function leaderboardRows(rows) {
-    return rows.map((entry, index) => `
-      <li class="leaderboard-row ${entry.current ? "is-current" : ""}">
-        <details class="leaderboard-entry">
-          <summary>
-            <span class="rank">${index + 1}</span>
-            <div class="leaderboard-pitch">
-              <div class="leaderboard-identity"><strong>${escapeHtml(entry.identity)}</strong><span>${escapeHtml(entry.category)}</span></div>
-              <p>${escapeHtml(entry.pitch)}</p>
-            </div>
-            <strong class="leaderboard-score">${formatScore(entry.score)}<small>/100</small></strong>
-          </summary>
-          <div class="leaderboard-full-pitch"><div><span>Pitch</span><p>${escapeHtml(entry.fullPitch || entry.pitch)}</p></div></div>
-        </details>
-      </li>`).join("");
-  }
-
-  async function loadLeaderboard(item) {
-    const list = document.querySelector("#leaderboard-list");
-    const count = document.querySelector("#leaderboard-count");
-    if (!list || !count) return;
-    try {
-      const data = await apiRequest("/api/leaderboard");
-      const rows = (data.entries || []).map((entry) => ({
-        identity: entry.short_code === state.participant.shortCode ? `你 · ${entry.short_code}` : entry.short_code,
-        category: entry.category,
-        pitch: entry.pitch_preview,
-        fullPitch: entry.pitch_text || (entry.problem_text === entry.solution_text ? entry.problem_text : [entry.problem_text, entry.solution_text].filter(Boolean).join("\n\n")),
-        score: numericScore(entry.score),
-        current: entry.short_code === state.participant.shortCode,
-      }));
-      count.textContent = `${rows.length} 份 idea`;
-      list.innerHTML = rows.length ? leaderboardRows(rows) : `<li class="leaderboard-loading">成為第一位上榜者！</li>`;
-    } catch (_) {
-      const current = [{
-        identity: `你 · ${state.participant.shortCode}`,
-        category: pitchCategory(submissionPitch(item)),
-        pitch: pitchPreview(submissionPitch(item)), fullPitch: submissionPitch(item),
-        score: item.score, current: true,
-      }];
-      count.textContent = "1 份 idea";
-      list.innerHTML = leaderboardRows(current);
-      showToast("即時排行榜暫時無法更新");
-    }
-  }
-
   function renderTreatment() {
     const treatment = state.treatment;
     const item = state.submissions[0];
@@ -993,12 +923,10 @@
           </div>`}
         <div class="prize-status ${eligibleForPrize ? "is-eligible" : ""}"><strong>${eligibleForPrize ? "🎁 已達到獎品門檻" : "繼續完善你的 idea"}</strong><span>${eligibleForPrize ? "請向現場工作人員展示此頁領取獎品。" : `獎品門檻為 ${PRIZE_THRESHOLD}/100。`}</span></div>
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
-        ${renderLeaderboard(latest)}
         <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
           <button id="view-record" class="button secondary record-button" type="button">查看我的資料記錄</button>
         </div>
       </section>`;
-    loadLeaderboard(latest);
     document.querySelector("#view-record").addEventListener("click", openDataDialog);
   }
 
@@ -1131,6 +1059,7 @@
 
   document.querySelector("#data-link").addEventListener("click", openDataDialog);
   document.querySelector("#close-dialog").addEventListener("click", () => dialog.close());
+  document.querySelector("#close-consent-dialog").addEventListener("click", () => consentDialog.close());
   sessionChip.addEventListener("click", () => {
     navigator.clipboard?.writeText(state.participant.shortCode);
     showToast("匿名編號已複製");

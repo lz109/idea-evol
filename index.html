@@ -45,6 +45,41 @@
       <div id="data-preview" class="record-preview"></div>
     </dialog>
 
+    <dialog id="consent-dialog" class="data-dialog consent-dialog" aria-labelledby="consent-dialog-title">
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">Research ethics</p>
+          <h2 id="consent-dialog-title">Research Participation &amp; Data Privacy Consent</h2>
+        </div>
+        <button id="close-consent-dialog" class="icon-button" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="consent-content">
+        <p>Welcome to our study. This platform is part of a research project conducted by the University of Hong Kong (HKU), supervised by Professor Fanny Li. Before you begin, please note:</p>
+
+        <section>
+          <h3>Data Recording</h3>
+          <p>By participating, your responses will be recorded and securely stored internally by the research team strictly for research analysis and academic purposes.</p>
+        </section>
+
+        <section>
+          <h3>Anonymity &amp; Confidentiality</h3>
+          <p>Your participation is completely voluntary. Your research responses will be stored under an anonymous participant code and treated confidentially. Your ideas will remain private and will not be displayed publicly. If you voluntarily provide an email address after completing the experience, the email will be linked to this research record and securely stored for future event outreach. It will not be shown publicly.</p>
+        </section>
+
+        <section>
+          <h3>Right to Withdraw</h3>
+          <p>You can choose to stop participating at any time by simply closing the browser window.</p>
+        </section>
+
+        <section>
+          <h3>Contact Information</h3>
+          <p>If you have any questions or concerns about this study, please contact the Principal Investigator, Professor Fanny Li, at <a href="mailto:zhuoxli@hku.hk">zhuoxli@hku.hk</a>.</p>
+        </section>
+
+        <p class="consent-confirmation">By clicking “Start”, you confirm that you have read the information above and voluntarily consent to participate and have your responses recorded for research purposes.</p>
+      </div>
+    </dialog>
+
     <script src="vendor/azure-speech-sdk.js"></script>
     <script src="i18n.js"></script>
     <script src="app.js"></script>

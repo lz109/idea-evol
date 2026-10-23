@@ -25,7 +25,7 @@ npm run dev
 - Round 1 同頁顯示總分和實驗組對應的文字 Feedback，不向參與者顯示具體評分維度
 - 選擇修改時進入 Round 2，顯示新分數及相對 Round 1 的分數變化；選擇保留時以 V0 作為最終版本
 - 最終版本確定後、最終成績頁顯示前，兩組均完成相同的 5 題 Feedback perception 問卷；部分答案可在重新整理後恢復
-- 完成體驗後可查看匿名排行榜，并展开每位参与者的最高分完整 pitch
+- 參與者的 idea 不會在公開頁面展示；完整記錄僅供受權研究團隊透過管理員匯出查看
 - AI 使用基於 Dean et al. (2006) 情境化改編的 Novelty、Workability、Relevance、Specificity 四維 rubric；它是 adapted research rubric，不是已驗證的 AI 量表
 - 評分與 Feedback 由兩個互不接收實驗組別或歷史 Feedback 的請求分開生成；Inquiry/Conclusion 仍針對相同問題並保持相同順序
 - 參與者只看到精確總分和文字 Feedback；四維等級與理由僅保存在研究資料和管理員匯出中
@@ -33,7 +33,7 @@ npm run dev
 - 建立匿名體驗前自報是否首次參加；答案用於辨識可能的重複參與，不限制提交或改變實驗分組
 - 時間、prompt/rubric/model 版本等研究欄位
 - localStorage 斷點恢復與本機記錄查看
-- Supabase 集中資料記錄、服務端平衡隨機分組與即時排行榜
+- Supabase 集中資料記錄與服務端平衡隨機分組
 - 受密碼保護的 `/admin.html` dashboard 與 CSV 匯出
 - 資料庫 RLS、服務端 secret、IP hash rate limit 與短暫失敗重試
 

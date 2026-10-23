@@ -36,5 +36,14 @@ assert.match(participantApp, /const PRIZE_THRESHOLD = 75;/);
 assert.match(participantApp, /function prizeEligible\(value\) \{ return numericScore\(value\) >= PRIZE_THRESHOLD; \}/);
 assert.match(participantApp, /count > 0 && count <= 500/);
 assert.match(participantApp, /maxlength="10000"/);
+assert.doesNotMatch(participantApp, /\/api\/leaderboard|renderLeaderboard|loadLeaderboard/);
+
+const participantHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
+assert.match(participantHtml, /Research Participation &amp; Data Privacy Consent/);
+assert.match(participantHtml, /Your ideas will remain private and will not be displayed publicly/);
+assert.match(participantHtml, /email will be linked to this research record/);
+
+const devServer = await readFile(new URL("../scripts/dev-server.js", import.meta.url), "utf8");
+assert.doesNotMatch(devServer, /"leaderboard"/);
 
 console.log("Four-dimension rubric checks passed.");
