@@ -14,8 +14,8 @@ assert.equal(calculateDeanScore(dimensions(4, 4, 4, 4)), 75);
 assert.equal(calculateDeanScore(dimensions(5, 5, 5, 5)), 100);
 assert.equal(calculateDeanScore(dimensions(5, 4, 4, 4)), 81.25);
 assert.equal(calculateDeanScore(dimensions(2, 2, 2, 1)), 18.75);
-assert.equal(60 >= 60, true);
-assert.equal(59.99 >= 60, false);
+assert.equal(75 >= 75, true);
+assert.equal(74.99 >= 75, false);
 assert.equal(RUBRIC_VERSION, "dean-2006-context-adapted-four-dimension-v1");
 
 const submissionHandler = await readFile(new URL("../api/submissions.js", import.meta.url), "utf8");
@@ -32,7 +32,7 @@ assert.match(surveyHandler, /if \(action === "complete"\) payload\.round2Result/
 
 const participantApp = await readFile(new URL("../app.js", import.meta.url), "utf8");
 assert.doesNotMatch(participantApp, /Novelty|Workability|Specificity|novelty_rating|workability_rating|specificity_rating|dimension_scores/);
-assert.match(participantApp, /const PRIZE_THRESHOLD = 60;/);
+assert.match(participantApp, /const PRIZE_THRESHOLD = 75;/);
 assert.match(participantApp, /function prizeEligible\(value\) \{ return numericScore\(value\) >= PRIZE_THRESHOLD; \}/);
 assert.match(participantApp, /count > 0 && count <= 500/);
 assert.match(participantApp, /maxlength="10000"/);

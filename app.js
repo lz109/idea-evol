@@ -4,7 +4,7 @@
   const STORAGE_KEY = "info-day-pitch-lab-v2";
   const LANGUAGE_KEY = "pitch-language";
   const LANGUAGE_CHOSEN_KEY = "pitch-language-chosen";
-  const PRIZE_THRESHOLD = 60;
+  const PRIZE_THRESHOLD = 75;
   const app = document.querySelector("#app");
   const sessionChip = document.querySelector("#session-chip");
   const shortCodeNode = document.querySelector("#short-code");
