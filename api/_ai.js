@@ -1,8 +1,9 @@
 import OpenAI from "openai";
 
-export const SCORING_PROMPT_VERSION = "dean-four-dimension-score-v1";
+export const SCORING_PROMPT_VERSION = "dean-four-dimension-score-v2-substantive";
 export const FEEDBACK_PROMPT_VERSION = "dean-four-dimension-matched-feedback-v1";
 export const RUBRIC_VERSION = "dean-2006-context-adapted-four-dimension-v1";
+export const DISPLAY_SCORE_VERSION = "classroom-motivational-v1";
 
 const dimensionSchema = {
   type: "object",
@@ -18,6 +19,8 @@ const scoringSchema = {
   type: "object",
   properties: {
     category: { type: "string", enum: ["教育與校園", "環境與永續", "健康與生活", "社區與共融", "創新服務"] },
+    substantive_submission: { type: "boolean" },
+    substantive_reason: { type: "string", minLength: 1, maxLength: 240 },
     dimensions: {
       type: "object",
       properties: {
@@ -30,7 +33,7 @@ const scoringSchema = {
       additionalProperties: false,
     },
   },
-  required: ["category", "dimensions"],
+  required: ["category", "substantive_submission", "substantive_reason", "dimensions"],
   additionalProperties: false,
 };
 
@@ -96,6 +99,15 @@ export function calculateDeanScore(dimensions) {
   return Number((100 * (ratings.reduce((sum, rating) => sum + rating, 0) - 4) / 16).toFixed(2));
 }
 
+export function calculateMotivationalScore(rawScore, substantiveSubmission) {
+  const raw = Number(rawScore);
+  if (!Number.isFinite(raw) || raw < 0 || raw > 100) throw new Error("Raw score must be between 0 and 100");
+  const display = substantiveSubmission
+    ? Math.max(61, 60 + 0.4 * raw)
+    : Math.min(50, raw);
+  return Number(display.toFixed(2));
+}
+
 function validateMatchedFeedback(feedback) {
   const dimensions = feedback.priority_concerns.map((item) => item.dimension);
   const neutralBan = /\b(strong|promising|weak|unclear|should|good|bad)\b|有潛力|有潜力|薄弱|不清楚|應該|应该|優秀|优秀/i;
@@ -157,6 +169,8 @@ Scoring safeguards:
 - Do not demand a testing plan because the input task did not request one.
 - Do not deduct for grammar, English proficiency, writing polish, or brevity by itself.
 - For each dimension, write one concise English reason that quotes or paraphrases textual evidence, or explicitly identifies missing information.
+- Independently classify substantive_submission. Mark it true when the response is comprehensible and makes a genuine attempt to express an idea, such as a problem, need, opportunity, solution direction or intended value. It does not need to cover both the problem and solution, and it can be early-stage, brief or imperfect. Mark it false only for spam, gibberish, copied task instructions, irrelevant text, or text with no meaningful idea. Do not use grammar, English proficiency, writing polish or length by itself for this classification.
+- Give a concise substantive_reason. Never inflate or reduce the four rubric ratings because of this classification; apply the rubric anchors independently.
 - Return scoring only. Do not write participant-facing feedback or revision advice.`,
     input: JSON.stringify({ pitch }),
     text: { format: { type: "json_schema", name: "dean_adapted_pitch_score", strict: true, schema: scoringSchema } },
@@ -225,6 +239,10 @@ export async function evaluatePitch({ pitch, language }) {
 
   return {
     score: scoring.score,
+    displayScore: calculateMotivationalScore(scoring.score, scoring.substantive_submission),
+    displayScoreVersion: DISPLAY_SCORE_VERSION,
+    substantiveSubmission: scoring.substantive_submission,
+    substantiveReason: scoring.substantive_reason.trim(),
     category: scoring.category,
     dimensionScores: scoring.dimensions,
     neutralSummary: feedback.neutral_summary.trim(),

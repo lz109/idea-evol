@@ -94,6 +94,12 @@ To collect pre-feedback idea history and initial commitment, run:
 
 Migration 020 stores whether the Version 0 idea was first conceived today, previously considered privately, or previously shared, plus a required 1–5 willingness-to-pursue rating. The questions appear directly below the Version 0 idea field and are submitted with it; the answers are saved before the participant sees the score or randomized written Feedback.
 
+To add the classroom motivational display score while preserving the original research outcome, run:
+
+`supabase/migrations/021_motivational_display_scores.sql`
+
+Migration 021 leaves the four-dimension `score_exact` unchanged. For a new response classified as a substantive, comprehensible attempt, the participant-facing score is `max(61, 60 + 0.4 × raw score)`; clearly non-substantive responses retain their raw score capped at 50. The database stores the raw score, display score, classification, reason and transformation version separately. Round 1, post-survey Round 2, final records and participant emails use the display score, while the admin export includes both. Historical submissions are not retroactively classified or transformed.
+
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, historical leaderboard support, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged. The current participant app does not expose a leaderboard endpoint or interface.
 
 ## 2. Collect the server credentials

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { calculateDeanScore, RUBRIC_VERSION } from "../api/_ai.js";
+import { calculateDeanScore, calculateMotivationalScore, DISPLAY_SCORE_VERSION, RUBRIC_VERSION } from "../api/_ai.js";
 
 const dimensions = (novelty, workability, relevance, specificity) => ({
   novelty: { rating: novelty },
@@ -17,6 +17,15 @@ assert.equal(calculateDeanScore(dimensions(2, 2, 2, 1)), 18.75);
 assert.equal(75 >= 75, true);
 assert.equal(74.99 >= 75, false);
 assert.equal(RUBRIC_VERSION, "dean-2006-context-adapted-four-dimension-v1");
+assert.equal(DISPLAY_SCORE_VERSION, "classroom-motivational-v1");
+assert.equal(calculateMotivationalScore(0, true), 61);
+assert.equal(calculateMotivationalScore(25, true), 70);
+assert.equal(calculateMotivationalScore(35, true), 74);
+assert.equal(calculateMotivationalScore(50, true), 80);
+assert.equal(calculateMotivationalScore(75, true), 90);
+assert.equal(calculateMotivationalScore(100, true), 100);
+assert.equal(calculateMotivationalScore(25, false), 25);
+assert.equal(calculateMotivationalScore(75, false), 50);
 
 const submissionHandler = await readFile(new URL("../api/submissions.js", import.meta.url), "utf8");
 assert.equal((submissionHandler.match(/evaluatePitch\(/g) || []).length, 1);
@@ -25,6 +34,11 @@ assert.doesNotMatch(submissionHandler, /p_problem_user_score|p_need_significance
 assert.match(submissionHandler, /participantResult\([^\n]+round === 2\)/);
 assert.match(submissionHandler, /if \(hideScore\) delete safe\.score/);
 assert.match(submissionHandler, /if \(length > 500\)/);
+assert.match(submissionHandler, /save_motivational_display_score/);
+assert.match(submissionHandler, /if \(round === 1\) completed\.score = displayScore/);
+
+const aiHandler = await readFile(new URL("../api/_ai.js", import.meta.url), "utf8");
+assert.match(aiHandler, /It does not need to cover both the problem and solution/);
 
 const surveyHandler = await readFile(new URL("../api/survey.js", import.meta.url), "utf8");
 assert.match(surveyHandler, /get_round2_result_after_survey/);
@@ -65,6 +79,15 @@ assert.match(ideaSurveyHandler, /commitment < 1 \|\| commitment > 5/);
 const ideaSurveyMigration = await readFile(new URL("../supabase/migrations/020_idea_baseline_survey.sql", import.meta.url), "utf8");
 assert.match(ideaSurveyMigration, /idea_history.*new_today.*thought_before_private.*shared_before/);
 assert.match(ideaSurveyMigration, /commitment smallint/);
+
+const motivationalScoreMigration = await readFile(new URL("../supabase/migrations/021_motivational_display_scores.sql", import.meta.url), "utf8");
+assert.match(motivationalScoreMigration, /display_score numeric\(5,2\)/);
+assert.match(motivationalScoreMigration, /save_motivational_display_score/);
+assert.match(motivationalScoreMigration, /greatest\(61::numeric, round\(60 \+ 0\.4 \* raw_score, 2\)\)/);
+assert.match(motivationalScoreMigration, /least\(50::numeric, round\(raw_score, 2\)\)/);
+assert.match(motivationalScoreMigration, /score_total_final_display/);
+assert.match(motivationalScoreMigration, /admin_motivational_scores/);
+assert.doesNotMatch(motivationalScoreMigration, /Existing student-class submission backfilled/);
 
 const participantHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.match(participantHtml, /Research Participation &amp; Data Privacy Consent/);

@@ -730,7 +730,7 @@
         neutralSummary: serverResult.neutral_summary,
         finalFeedback: Array.isArray(serverResult.final_feedback) ? serverResult.final_feedback : [],
         rubricVersion: serverResult.rubric_version || "dean-2006-context-adapted-four-dimension-v1",
-        promptVersion: serverResult.prompt_version || "dean-four-dimension-score-v1",
+        promptVersion: serverResult.prompt_version || "dean-four-dimension-score-v2-substantive",
         modelName: serverResult.model_name || "openai",
       };
       const localSubmission = {

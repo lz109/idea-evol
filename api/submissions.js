@@ -19,6 +19,20 @@ async function assignedFeedback(auth) {
   return safe;
 }
 
+async function saveMotivationalScore(auth, submissionId, evaluation) {
+  const rows = await rpc("save_motivational_display_score", {
+    p_participant_id: auth.participantId,
+    p_session_token_hash: auth.tokenHash,
+    p_submission_id: submissionId,
+    p_display_score: evaluation.displayScore,
+    p_substantive_submission: evaluation.substantiveSubmission,
+    p_substantive_reason: evaluation.substantiveReason,
+    p_display_score_version: evaluation.displayScoreVersion,
+  });
+  const result = Array.isArray(rows) ? rows[0] : rows;
+  return Number(result?.display_score ?? evaluation.displayScore);
+}
+
 export default async function handler(request, response) {
   if (!allowMethod(request, response, ["POST"])) return;
   try {
@@ -78,6 +92,7 @@ export default async function handler(request, response) {
       return;
     }
 
+    let evaluationCompleted = false;
     try {
       const evaluation = await evaluatePitch({
         pitch: reserved.problem_text,
@@ -115,22 +130,27 @@ export default async function handler(request, response) {
         p_output_tokens: evaluation.outputTokens,
         p_ai_latency_ms: evaluation.latencyMs,
       });
+      evaluationCompleted = true;
+      const displayScore = await saveMotivationalScore(auth, reserved.submission_id, evaluation);
       const completed = participantResult(Array.isArray(completedRows) ? completedRows[0] : completedRows, round === 2);
+      if (round === 1) completed.score = displayScore;
       const feedback = round === 1
         ? await assignedFeedback(auth)
         : {};
       json(response, 201, { ...completed, ...feedback });
     } catch (error) {
-      await rpc("fail_pitch_submission", {
-        p_participant_id: auth.participantId,
-        p_session_token_hash: auth.tokenHash,
-        p_submission_id: reserved.submission_id,
-        p_error_message: cleanText(error.message, 500),
-      }).catch((databaseError) => console.error("Unable to record AI failure", databaseError));
+      if (!evaluationCompleted) {
+        await rpc("fail_pitch_submission", {
+          p_participant_id: auth.participantId,
+          p_session_token_hash: auth.tokenHash,
+          p_submission_id: reserved.submission_id,
+          p_error_message: cleanText(error.message, 500),
+        }).catch((databaseError) => console.error("Unable to record AI failure", databaseError));
+      }
       await rpc("record_experiment_event", {
         p_participant_id: auth.participantId,
         p_session_token_hash: auth.tokenHash,
-        p_event_name: "generation_failed",
+        p_event_name: evaluationCompleted ? "display_score_persistence_failed" : "generation_failed",
         p_event_data: { round, message: cleanText(error.message, 200) },
       }).catch(() => {});
       throw error;

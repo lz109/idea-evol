@@ -36,7 +36,8 @@
           decidedAt: row.decided_at,
           revisionTaken: row.revision_taken,
           finalIdea: row.final_idea_text,
-          finalScore: row.score_total_final_exact ?? row.score_total_final,
+          finalScore: row.score_total_final_display ?? row.score_total_final_exact ?? row.score_total_final,
+          finalRawScore: row.score_total_final_exact ?? row.score_total_final,
           completionStatus: row.completion_status,
           contactEmail: row.contact_email,
           emailSentAt: row.email_record_sent_at,
@@ -70,7 +71,9 @@
   function submissionPanel(round, row) {
     if (!row) return `<section class="round-panel is-empty"><div class="round-title"><span>Round ${round}</span><em>未提交</em></div><p>暂无第 ${round} 轮内容。</p></section>`;
     const pitch = row.pitch_text || (row.problem_text === row.solution_text ? row.problem_text : [row.problem_text, row.solution_text].filter(Boolean).join("\n\n"));
-    const score = row.score_exact ?? row.score;
+    const rawScore = row.raw_score_exact ?? row.score_exact ?? row.score;
+    const displayScore = row.display_score;
+    const score = displayScore ?? rawScore;
     const isDeanRubric = row.rubric_version === "dean-2006-context-adapted-four-dimension-v1";
     const rubricDetails = isDeanRubric ? `
         <div class="admin-rubric"><span>Novelty ${escapeHtml(row.novelty_rating)}/5</span><span>Workability ${escapeHtml(row.workability_rating)}/5</span><span>Relevance ${escapeHtml(row.relevance_rating)}/5</span><span>Specificity ${escapeHtml(row.specificity_rating)}/5</span></div>
@@ -83,6 +86,8 @@
       <div class="round-title"><span>Round ${round} · ${escapeHtml(row.rubric_version || "unknown rubric")}</span><strong>${escapeHtml(score)}<small>/100</small></strong></div>
       <div class="pitch-text-block"><span>Pitch</span><p>${escapeHtml(pitch)}</p></div>
       <details class="admin-feedback"><summary>查看评分、诊断和反馈</summary>
+        <p><strong>课堂显示分数：</strong>${escapeHtml(displayScore ?? "未使用激励分数")} · <strong>原始 rubric 分数：</strong>${escapeHtml(rawScore ?? "—")}</p>
+        <p><strong>是否为认真作答：</strong>${row.substantive_submission == null ? "—" : row.substantive_submission ? "是" : "否"} · <strong>判断理由：</strong>${escapeHtml(row.substantive_reason || "—")} · <strong>显示分数版本：</strong>${escapeHtml(row.display_score_version || "—")}</p>
         ${rubricDetails}
         <p><strong>What we understood：</strong>${escapeHtml(row.neutral_summary || "—")}</p>
         <p><strong>实际显示的反馈：</strong>${escapeHtml(Array.isArray(row.displayed_feedback) ? row.displayed_feedback.join("\n") : row.displayed_feedback || "—")}</p>
@@ -128,7 +133,7 @@
         <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>Coding 水平：${escapeHtml(participant.codingLevel ? `${participant.codingLevel}/5` : "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>Idea 经历：${escapeHtml(({ new_today: "今天第一次想到", thought_before_private: "以前想过，未分享", shared_before: "以前想过，也分享过" })[participant.ideaHistory] || "—")}</span><span>初始 commitment：${escapeHtml(participant.initialIdeaCommitment ? `${participant.initialIdeaCommitment}/5` : "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
         <div class="rounds-grid">${submissionPanel(1, participant.submissions[1])}${submissionPanel(2, participant.submissions[2])}</div>
         <details class="admin-feedback"><summary>查看最终版本</summary>
-          <div class="pitch-text-block"><span>Final idea · ${escapeHtml(participant.finalScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
+          <div class="pitch-text-block"><span>Final idea · 课堂显示 ${escapeHtml(participant.finalScore ?? "—")}/100 · 原始 rubric ${escapeHtml(participant.finalRawScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
         </details>
         ${feedbackSurveyPanel(participant.feedbackSurvey)}
       </article>`).join("") : `<div class="empty-results"><strong>没有符合条件的参与者</strong><p>请调整搜索词或筛选条件。</p></div>`;

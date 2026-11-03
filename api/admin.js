@@ -7,7 +7,7 @@ function csvCell(value) {
 }
 
 async function adminRows(order) {
-  const [rows, contacts, round2Choices, feedbackSurveys, participationHistory, fourDimensionScores, classProfiles, ideaBaselineSurveys] = await Promise.all([
+  const [rows, contacts, round2Choices, feedbackSurveys, participationHistory, fourDimensionScores, classProfiles, ideaBaselineSurveys, motivationalScores] = await Promise.all([
     selectAll(`admin_export?select=*&order=${order}`),
     selectAll("admin_contacts?select=*"),
     selectAll("admin_round2_choices?select=*"),
@@ -16,6 +16,7 @@ async function adminRows(order) {
     selectAll("admin_four_dimension_scores?select=*"),
     selectAll("admin_class_profiles?select=*"),
     selectAll("admin_idea_baseline_surveys?select=*"),
+    selectAll("admin_motivational_scores?select=*"),
   ]);
   const contactByParticipant = new Map((contacts || []).map((item) => [item.participant_id, item]));
   const choiceByParticipant = new Map((round2Choices || []).map((item) => [item.participant_id, item.choice_mode]));
@@ -24,6 +25,7 @@ async function adminRows(order) {
   const fourDimensionsBySubmission = new Map((fourDimensionScores || []).map((item) => [item.submission_id, item]));
   const classProfileByParticipant = new Map((classProfiles || []).map((item) => [item.participant_id, item]));
   const ideaBaselineByParticipant = new Map((ideaBaselineSurveys || []).map((item) => [item.participant_id, item]));
+  const motivationalBySubmission = new Map((motivationalScores || []).map((item) => [item.submission_id, item]));
   return (rows || []).map((row) => {
     const feedbackSurvey = surveyByParticipant.get(row.participant_id) || {
       useful: null,
@@ -49,6 +51,7 @@ async function adminRows(order) {
       ...(classProfileByParticipant.get(row.participant_id) || {}),
       ...(ideaBaselineByParticipant.get(row.participant_id) || {}),
       ...(row.submission_id ? fourDimensionsBySubmission.get(row.submission_id) || {} : {}),
+      ...(row.submission_id ? motivationalBySubmission.get(row.submission_id) || {} : {}),
     };
   });
 }
