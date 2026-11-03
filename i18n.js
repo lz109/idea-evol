@@ -210,6 +210,8 @@
     "Coding 水平": ["Coding 水平", "Coding level"],
     "創業經驗": ["创业经验", "Venture experience"],
     "關於你的 idea": ["关于你的 idea", "About your idea"],
+    "提交前，請再回答兩個問題": ["提交前，请再回答两个问题", "Before submitting, answer two more questions"],
+    "請先回答 idea 下方的兩個問題。": ["请先回答 idea 下方的两个问题。", "Please answer the two questions below your idea first."],
     "請告訴我們這個 idea 的背景": ["请告诉我们这个 idea 的背景", "Tell us about the background of this idea"],
     "請根據你剛才提交的第一版 idea 回答。完成後才會顯示分數和 Feedback。": ["请根据你刚才提交的第一版 idea 回答。完成后才会显示分数和 Feedback。", "Answer based on the Version 0 idea you just submitted. Your score and Feedback will be shown after you finish."],
     "在今天之前，這個 idea 的狀態最接近哪一種？": ["在今天之前，这个 idea 的状态最接近哪一种？", "Which option best describes this idea before today?"],

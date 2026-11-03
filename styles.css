@@ -251,6 +251,9 @@ textarea::placeholder { color: #9ba59f; }
 .decision-option:focus-visible { outline: 3px solid rgba(209, 239, 85, .7); outline-offset: 2px; }
 .decision-option:disabled { opacity: .55; cursor: wait; }
 .survey-screen .composer-head { margin-bottom: 18px; }
+.embedded-idea-survey { margin-top: 28px; }
+.embedded-survey-head { margin-bottom: 14px; }
+.embedded-survey-head h3 { margin: 0; font-size: clamp(22px, 4vw, 30px); }
 .survey-scale-key { margin: 0 0 18px; padding: 12px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--soft-green); }
 .survey-scale-key span { min-width: 0; color: var(--muted); text-align: center; font-size: 10px; line-height: 1.25; }
 .survey-scale-key strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 15px; }

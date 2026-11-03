@@ -1,6 +1,6 @@
--- Pre-feedback measures for the student-class variant. The survey is shown
--- after Version 0 is evaluated but before its score or written feedback is
--- displayed, so the answers are not influenced by the intervention.
+-- Pre-feedback measures for the student-class variant. The questions are
+-- answered alongside Version 0 and saved after evaluation but before its
+-- score or written feedback is displayed.
 
 create table if not exists public.idea_baseline_surveys (
   participant_id uuid primary key references public.participants(id) on delete cascade,

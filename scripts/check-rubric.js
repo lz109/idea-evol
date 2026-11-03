@@ -41,8 +41,9 @@ assert.match(participantApp, /name="coding-level"/);
 assert.match(participantApp, /name="venture-experience"/);
 assert.doesNotMatch(participantApp, /name="role"|name="age-group"|name="ai-use"|name="first-participation"/);
 assert.match(participantApp, /用一年時間創業/);
-assert.match(participantApp, /state\.screen = "ideaSurvey"/);
-assert.match(participantApp, /ideaSurvey: renderIdeaBaselineSurvey/);
+assert.match(participantApp, /class="embedded-idea-survey"/);
+assert.doesNotMatch(participantApp, /function renderIdeaBaselineSurvey|ideaSurvey: renderIdeaBaselineSurvey/);
+assert.match(participantApp, /action: "complete",\s+ideaHistory: state\.ideaBaselineSurvey\.ideaHistory/);
 assert.match(participantApp, /在今天之前，這個 idea 的狀態最接近哪一種/);
 assert.match(participantApp, /你願意在未來一年真正推進這個 idea 嗎/);
 
