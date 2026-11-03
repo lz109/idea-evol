@@ -262,6 +262,9 @@ textarea::placeholder { color: #9ba59f; }
 .survey-question.is-missing { border-color: #d88b76; background: #fff9f6; }
 .survey-question legend { width: 100%; margin-bottom: 14px; padding: 0; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.45; }
 .survey-question legend > span { width: 27px; height: 27px; margin-right: 9px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--mint); font-size: 12px; vertical-align: middle; }
+.survey-question-title { margin-bottom: 14px; display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; gap: 10px; color: var(--ink); font-size: 16px; line-height: 1.45; }
+.survey-question-title > span { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; background: var(--mint); font-size: 13px; font-weight: 800; }
+.survey-question-title > strong { min-width: 0; padding-top: 4px; overflow-wrap: anywhere; }
 .survey-choice-list { display: grid; gap: 8px; }
 .survey-choice-list label { position: relative; cursor: pointer; }
 .survey-choice-list input { position: absolute; opacity: 0; pointer-events: none; }

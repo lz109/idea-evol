@@ -11,6 +11,7 @@
   const dialog = document.querySelector("#data-dialog");
   const preview = document.querySelector("#data-preview");
   const consentDialog = document.querySelector("#consent-dialog");
+  const CLASSROOM_VOICE_INPUT_ENABLED = false;
 
   let toastTimer;
   let draftSaveTimer;
@@ -425,7 +426,7 @@
         <div class="field">
           <label class="field-label" for="pitch"><span>Your idea</span><span class="field-hint">最多 500 字</span></label>
           <textarea id="pitch" class="pitch-textarea" maxlength="10000">${escapeHtml(state.draft.pitch || "")}</textarea>
-          <div class="voice-input-card">
+          <div class="voice-input-card ${CLASSROOM_VOICE_INPUT_ENABLED ? "" : "hidden"}" ${CLASSROOM_VOICE_INPUT_ENABLED ? "" : 'aria-hidden="true"'}>
             <div class="voice-input-head">
               <div><strong>語音輸入</strong><span>錄音轉成文字後仍可修改；活動現場建議使用設備內建麥克風。</span></div>
               <label>錄音語言
@@ -449,15 +450,15 @@
               <h3 id="idea-survey-heading">提交前，請再回答兩個問題</h3>
             </div>
             <div class="survey-questions">
-              <fieldset class="survey-question" data-idea-question="ideaHistory">
-                <legend><span>1</span>在今天之前，這個 idea 的狀態最接近哪一種？</legend>
+              <fieldset class="survey-question" data-idea-question="ideaHistory" aria-labelledby="idea-history-question">
+                <div class="survey-question-title"><span>1</span><strong id="idea-history-question">在今天之前，這個 idea 的狀態最接近哪一種？</strong></div>
                 <div class="survey-choice-list">
                   ${historyOptions.map(([value, label]) => `<label><input type="radio" name="ideaHistory" value="${value}" ${ideaSurvey.ideaHistory === value ? "checked" : ""}><span>${label}</span></label>`).join("")}
                 </div>
                 <p class="survey-error" role="alert">請回答此問題以繼續。</p>
               </fieldset>
-              <fieldset class="survey-question" data-idea-question="commitment">
-                <legend><span>2</span>如果你有足夠的時間、資金和支持，你願意在未來一年真正推進這個 idea 嗎？</legend>
+              <fieldset class="survey-question" data-idea-question="commitment" aria-labelledby="idea-commitment-question">
+                <div class="survey-question-title"><span>2</span><strong id="idea-commitment-question">如果你有足夠的時間、資金和支持，你願意在未來一年真正推進這個 idea 嗎？</strong></div>
                 <div class="survey-scale-key" aria-label="1 至 5 分選項說明">
                   ${commitmentScale.map((label, index) => `<span><strong>${index + 1}</strong>${label}</span>`).join("")}
                 </div>

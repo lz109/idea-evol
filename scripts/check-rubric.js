@@ -42,6 +42,8 @@ assert.match(participantApp, /name="venture-experience"/);
 assert.doesNotMatch(participantApp, /name="role"|name="age-group"|name="ai-use"|name="first-participation"/);
 assert.match(participantApp, /用一年時間創業/);
 assert.match(participantApp, /class="embedded-idea-survey"/);
+assert.match(participantApp, /const CLASSROOM_VOICE_INPUT_ENABLED = false/);
+assert.match(participantApp, /class="survey-question-title"/);
 assert.doesNotMatch(participantApp, /function renderIdeaBaselineSurvey|ideaSurvey: renderIdeaBaselineSurvey/);
 assert.match(participantApp, /action: "complete",\s+ideaHistory: state\.ideaBaselineSurvey\.ideaHistory/);
 assert.match(participantApp, /在今天之前，這個 idea 的狀態最接近哪一種/);
@@ -68,6 +70,7 @@ const participantHtml = await readFile(new URL("../index.html", import.meta.url)
 assert.match(participantHtml, /Research Participation &amp; Data Privacy Consent/);
 assert.match(participantHtml, /Your ideas will remain private and will not be displayed publicly/);
 assert.match(participantHtml, /email will be linked to this research record/);
+assert.doesNotMatch(participantHtml, /<script src="vendor\/azure-speech-sdk\.js"><\/script>/);
 
 const devServer = await readFile(new URL("../scripts/dev-server.js", import.meta.url), "utf8");
 assert.doesNotMatch(devServer, /"leaderboard"/);
