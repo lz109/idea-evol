@@ -33,11 +33,9 @@
     "Pitch 幫助你說清楚：真正的問題是什麼、你的方案為何值得嘗試。": ["Pitch 帮助你说清楚：真正的问题是什么、你的方案为何值得尝试。", "A pitch helps you explain the real problem and why your solution deserves to be tried."],
     "從 idea 到 impact": ["从 idea 到 impact", "From idea to impact"],
     "透過跨學科、項目制和動手實踐，在四年中持續 ideate、refine、prototype 和 pitch。": ["通过跨学科、项目制和动手实践，在四年中持续 ideate、refine、prototype 和 pitch。", "Through interdisciplinary, project-based, hands-on learning, keep ideating, refining, prototyping and pitching across four years."],
-    "挑戰 75 分，贏取獎品": ["挑战 75 分，赢取奖品", "Score 75 to win a prize"],
     "Instructions · 參與說明": ["Instructions · 参与说明", "Instructions"],
     "Pitch Challenge 活動指南": ["Pitch Challenge 活动指南", "Pitch Challenge Guide"],
-    "歡迎參加 Pitch Challenge！請提交一個你自己的創意，簡要說明你發現的問題以及提出的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 75 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。": ["欢迎参加 Pitch Challenge！请提交一个你自己的创意，简要说明你发现的问题以及提出的解决方案。提交后，你将获得即时评分与 Feedback，并可以选择修改目前的 idea、提交一个全新的 idea，或保留原版。流程还包括一份简短的 5 题问卷，用来了解你对第一轮书面 AI Feedback 的看法。完成挑战后，如果你的最终得分达到 75 分或以上，请截图保存成绩页面，并向现场工作人员出示截图兑换奖品。", "Welcome to the Pitch Challenge! Submit an original idea that briefly explains a problem you have identified and your proposed solution. After submitting, you will receive an instant score and feedback, and you may choose to revise your current idea, submit a completely new idea, or keep the original version. The experience also includes a short five-item survey about the written AI feedback you receive after Round 1. If your final score is 75 or above, take a screenshot of your results page and show it to event staff to claim a prize."],
-    "歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 75 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。": ["欢迎参加 Pitch Challenge！想象你拥有充足的资源，并可以用一年时间创业：你最想创办什么？请提交一个自己的创意，简要说明你想服务的用户、他们面对的问题，以及你的解决方案。提交后，你将获得即时评分与 Feedback，并可以选择修改目前的 idea、提交一个全新的 idea，或保留原版。流程还包括一份简短的 5 题问卷，用来了解你对第一轮书面 AI Feedback 的看法。完成挑战后，如果你的最终得分达到 75 分或以上，请截图保存成绩页面，并向现场工作人员出示截图兑换奖品。", "Welcome to the Pitch Challenge! Imagine you have abundant resources and one year to build a venture: what would you most like to create? Submit your own idea and briefly explain the users you want to serve, the problem they face and your solution. After submitting, you will receive an instant score and Feedback, and may revise your current idea, submit a completely new idea or keep the original. The experience also includes a short five-item survey about the written AI Feedback you receive after Round 1. If your final score is 75 or above, take a screenshot of your results page and show it to event staff to claim a prize."],
+    "歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。你的目標是盡量取得更高分。提交第一版後，你會看到 Feedback，並有一次修改目前的 idea 或提交全新 idea 來提高分數的機會。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。": ["欢迎参加 Pitch Challenge！想象你拥有充足的资源，并可以用一年时间创业：你最想创办什么？请提交一个自己的创意，简要说明你想服务的用户、他们面对的问题，以及你的解决方案。你的目标是尽量取得更高分。提交第一版后，你会看到 Feedback，并有一次修改目前的 idea 或提交全新 idea 来提高分数的机会。流程还包括一份简短的 5 题问卷，用来了解你对第一轮书面 AI Feedback 的看法。", "Welcome to the Pitch Challenge! Imagine you have abundant resources and one year to build a venture: what would you most like to create? Submit your own idea and briefly explain the users you want to serve, the problem they face and your solution. Your goal is to achieve the highest score you can. After submitting Version 0, you will see Feedback and have one opportunity to revise your current idea or submit a new idea to improve your score. The experience also includes a short five-item survey about the written AI Feedback you receive after Round 1."],
     "請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。": ["请尽量提交自己的原创想法。整个挑战大约需要 5–8 分钟。", "Please submit your own original idea whenever possible. The challenge takes approximately 5–8 minutes."],
     "開始前，先了解這個體驗。": ["开始前，先了解这个体验。", "Before you begin, learn how it works."],
     "我們設計這個 Pitch Challenge，幫助你把一個初步想法說清楚、取得 Feedback，並嘗試把它改得更有說服力。": ["我们设计这个 Pitch Challenge，帮助你把一个初步想法说清楚、获得 Feedback，并尝试让它更有说服力。", "We designed this Pitch Challenge to help you articulate an early idea, receive feedback and make it more convincing."],
@@ -137,8 +135,6 @@
     "第一輪回饋": ["第一轮反馈", "Round 1 feedback"],
     "你的第二版已完成評估。": ["你的第二版已完成评估。", "Your second version has been evaluated."],
     "保留核心，再讓內容更具體。": ["保留核心，再让内容更具体。", "Keep the core idea and make the details more concrete."],
-    "🎁 你已達到獎品門檻！": ["🎁 你已达到奖品门槛！", "🎁 You unlocked a prize!"],
-    "向現場工作人員展示這個結果即可領獎。": ["向现场工作人员展示这个结果即可领奖。", "Show this result to an event staff member to claim it."],
     "挑戰完成，謝謝你把 idea 說出來。": ["挑战完成，感谢你分享 idea。", "Challenge complete—thank you for sharing your idea."],
     "參考 Feedback，第二輪還有一次提升機會。": ["参考 Feedback，第二轮还有一次提高分数的机会。", "Use the Feedback—Round 2 gives you one more chance to improve."],
     "查看兩輪結果": ["查看两轮结果", "Compare both rounds"],
@@ -181,14 +177,12 @@
     "你的 problem 和 solution 已有清楚連結，也留下了值得繼續探索的空間。": ["你的 problem 和 solution 已有清晰联系，也留下了值得继续探索的空间。", "Your problem and solution are clearly connected, with room for further exploration."],
     "誰最需要這個方案？他們何時會使用？如果只能證明一項成效，你最希望是哪一項？": ["谁最需要这个方案？他们会在何时使用？如果只能证明一项成效，你最希望是哪一项？", "Who needs this solution most? When would they use it? If you could prove only one outcome, what would it be?"],
     "這一版回答了更多「誰」和「如何」。你的成效要用什麼方式證明，才最有說服力？": ["这一版回答了更多“谁”和“如何”。用什么方式证明成效才最有说服力？", "This version answers more of the who and how. What evidence would make your impact most convincing?"],
-    "提交一段最多 500 字的 idea，查看總分和 Feedback。你可以選擇修改一次或保留原版；達到 75 分後可向現場工作人員領獎。": ["提交一段最多 500 字的 idea，查看总分和 Feedback。你可以选择修改一次或保留原版；达到 75 分后可向现场工作人员领奖。", "Submit an idea of up to 500 words and see your score and Feedback. You may revise once or keep Version 0; score 75 or above to claim a prize from staff."],
     "查看分數與 Feedback": ["查看分数与 Feedback", "Review score and Feedback"],
     "系統使用統一標準評分，並按隨機分組顯示相應的文字 Feedback。": ["系统使用统一标准评分，并按随机分组显示相应的文字 Feedback。", "The system uses one scoring standard, then shows text Feedback based on random assignment."],
     "你可以修改並提交 Version 1，也可以保留 Version 0。": ["你可以修改并提交 Version 1，也可以保留 Version 0。", "You can revise and submit Version 1, or keep Version 0."],
     "請告訴我們一些基本資料": ["请告诉我们一些基本信息", "Tell us a little about yourself"],
-    "不需要姓名或電郵。這些資料只用於研究分析，不影響隨機分組或獎品資格。": ["不需要姓名或邮箱。这些信息只用于研究分析，不影响随机分组或奖品资格。", "No name or email is needed. These details are used only for research and do not affect random assignment or prize eligibility."],
     "開始前，請回答兩個簡短問題": ["开始前，请回答两个简短问题", "Before you begin, answer two short questions"],
-    "不需要姓名、年齡或職業。這些資料只用於研究分析，不影響隨機分組或獎品資格。": ["不需要姓名、年龄或职业。这些信息只用于研究分析，不影响随机分组或奖品资格。", "No name, age or occupation is needed. These details are used only for research and do not affect random assignment or prize eligibility."],
+    "不需要姓名、年齡或職業。這些資料只用於研究分析，不影響隨機分組或評分。": ["不需要姓名、年龄或职业。这些信息只用于研究分析，不影响随机分组或评分。", "No name, age or occupation is needed. These details are used only for research and do not affect random assignment or scoring."],
     "你如何評價自己目前的 coding 水平？": ["你如何评价自己目前的 coding 水平？", "How would you rate your current coding level?"],
     "1 · 完全不會": ["1 · 完全不会", "1 · No coding experience"],
     "2 · 初學者": ["2 · 初学者", "2 · Beginner"],
@@ -202,7 +196,6 @@
     "沒有": ["没有", "None"], "有一些": ["有一些", "Some"], "有較多經驗": ["有较多经验", "Extensive"],
     "你平時使用生成式 AI 的頻率？": ["你平时使用生成式 AI 的频率？", "How often do you use generative AI?"],
     "這是你第一次參加本次 Pitch Challenge 嗎？": ["这是你第一次参加本次 Pitch Challenge 吗？", "Is this your first time participating in this Pitch Challenge?"],
-    "此答案只用於識別可能的重複參與，不影響隨機分組、體驗流程或獎品資格。": ["此答案只用于识别可能的重复参与，不影响随机分组、体验流程或奖品资格。", "This answer is used only to identify possible repeat participation. It will not affect random assignment, the experience, or prize eligibility."],
     "是，這是第一次": ["是，这是第一次", "Yes, this is my first time"],
     "否，我之前參加過": ["否，我之前参加过", "No, I have participated before"],
     "不確定": ["不确定", "I'm not sure"],
@@ -220,12 +213,9 @@
     "提交最終版本": ["提交最终版本", "Submit final version"], "提交 Version 0": ["提交 Version 0", "Submit Version 0"],
     "正在整理結果…": ["正在整理结果…", "Preparing your result…"],
     "目前分數": ["目前分数", "Current score"], "你的目前分數": ["你的目前分数", "Your current score"],
-    "獎品門檻：75/100": ["奖品门槛：75/100", "Prize threshold: 75/100"],
+    "查看 Feedback 後，你有一次提高分數的機會。": ["查看 Feedback 后，你有一次提高分数的机会。", "After reviewing the Feedback, you have one opportunity to improve your score."],
     "你可以保留目前的 idea，或在查看 Feedback 後修改一次。": ["你可以保留目前的 idea，或在查看 Feedback 后修改一次。", "You may keep your current idea or revise it once after seeing the Feedback."],
-    "🎁 已達到獎品門檻": ["🎁 已达到奖品门槛", "🎁 Prize threshold reached"],
-    "請向現場工作人員展示此頁領取獎品。": ["请向现场工作人员展示此页领取奖品。", "Show this page to event staff to claim your prize."],
     "繼續完善你的 idea": ["继续完善你的 idea", "Keep developing your idea"],
-    "獎品門檻為 75/100。": ["奖品门槛为 75/100。", "The prize threshold is 75/100."],
     "問卷完成後顯示": ["问卷完成后显示", "Shown after the survey"],
     "第二輪結果暫時無法讀取，請再試一次。": ["第二轮结果暂时无法读取，请再试一次。", "The Round 2 result is temporarily unavailable. Please try again."],
     "此訊息只根據目前總分計算。": ["此信息只根据目前总分计算。", "This message is calculated only from your current score."],
@@ -320,10 +310,6 @@
     if (/^[+-]?\d+ 分$/.test(value)) return language === "en" ? value.replace(" 分", " points") : value;
     if (/^\d+ 份 idea$/.test(value)) return language === "en" ? value.replace(" 份 idea", " ideas") : value;
     if (/^你 · /.test(value)) return language === "en" ? value.replace("你 · ", "You · ") : value;
-    if (/^距離獎品還差 \d+ 分$/.test(value)) {
-      const n = value.match(/\d+/)[0];
-      return language === "en" ? `${n} points away from a prize` : `距离奖品还差 ${n} 分`;
-    }
     if (/^錄音中 \d{2}:\d{2} · 完成後請點擊停止$/.test(value)) {
       const duration = value.match(/\d{2}:\d{2}/)[0];
       return language === "en" ? `Recording ${duration} · Tap stop when finished` : value.replace("錄音中", "录音中").replace("完成後請點擊停止", "完成后请点击停止");

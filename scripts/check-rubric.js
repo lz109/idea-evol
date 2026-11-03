@@ -32,8 +32,8 @@ assert.match(surveyHandler, /if \(action === "complete"\) payload\.round2Result/
 
 const participantApp = await readFile(new URL("../app.js", import.meta.url), "utf8");
 assert.doesNotMatch(participantApp, /Novelty|Workability|Specificity|novelty_rating|workability_rating|specificity_rating|dimension_scores/);
-assert.match(participantApp, /const PRIZE_THRESHOLD = 75;/);
-assert.match(participantApp, /function prizeEligible\(value\) \{ return numericScore\(value\) >= PRIZE_THRESHOLD; \}/);
+assert.doesNotMatch(participantApp, /PRIZE_THRESHOLD|prizeEligible|獎品|领奖|prize threshold/i);
+assert.match(participantApp, /你有一次提高分數的機會/);
 assert.match(participantApp, /count > 0 && count <= 500/);
 assert.match(participantApp, /maxlength="10000"/);
 assert.doesNotMatch(participantApp, /\/api\/leaderboard|renderLeaderboard|loadLeaderboard/);

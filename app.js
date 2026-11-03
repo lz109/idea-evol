@@ -4,7 +4,6 @@
   const STORAGE_KEY = "info-day-pitch-lab-v2";
   const LANGUAGE_KEY = "pitch-language";
   const LANGUAGE_CHOSEN_KEY = "pitch-language-chosen";
-  const PRIZE_THRESHOLD = 75;
   const app = document.querySelector("#app");
   const sessionChip = document.querySelector("#session-chip");
   const shortCodeNode = document.querySelector("#short-code");
@@ -103,7 +102,6 @@
     if (!Number.isFinite(score)) return "—";
     return `${score >= 0 ? "+" : ""}${formatScore(score)}`;
   }
-  function prizeEligible(value) { return numericScore(value) >= PRIZE_THRESHOLD; }
   function interfaceLanguage() {
     return state.participant?.interfaceLanguage || state.language || localStorage.getItem(LANGUAGE_KEY) || "zh-Hans";
   }
@@ -260,7 +258,7 @@
           <p class="eyebrow">Instructions · 參與說明</p>
           <div class="challenge-summary-card">
             <h2>Pitch Challenge 活動指南</h2>
-            <p>歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 ${PRIZE_THRESHOLD} 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
+            <p>歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。你的目標是盡量取得更高分。提交第一版後，你會看到 Feedback，並有一次修改目前的 idea 或提交全新 idea 來提高分數的機會。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。</p>
             <p class="challenge-note">請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。</p>
           </div>
         </div>
@@ -280,7 +278,7 @@
         <div class="composer-head">
           <p class="eyebrow">先認識一下</p>
           <h2>開始前，請回答兩個簡短問題</h2>
-          <p class="lead">不需要姓名、年齡或職業。這些資料只用於研究分析，不影響隨機分組或獎品資格。</p>
+          <p class="lead">不需要姓名、年齡或職業。這些資料只用於研究分析，不影響隨機分組或評分。</p>
         </div>
         <div class="field profile-field">
           <div class="field-label"><span>你如何評價自己目前的 coding 水平？</span><span class="field-hint">必填</span></div>
@@ -681,7 +679,7 @@
     app.innerHTML = `<section class="screen">
       ${progress(3, "Round 1 結果")}
       <p class="eyebrow">Score + Feedback · Round 1</p>
-      <div class="score-hero score-only"><div class="score-ring" style="--score:${numericScore(item.score)}"><div class="score-value">${formatScore(item.score)}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>獎品門檻：${PRIZE_THRESHOLD}/100</p></div></div>
+      <div class="score-hero score-only"><div class="score-ring" style="--score:${numericScore(item.score)}"><div class="score-value">${formatScore(item.score)}<small>/100</small></div></div><div class="score-copy round-one-score-copy"><p>Round 1 分數</p><p>查看 Feedback 後，你有一次提高分數的機會。</p></div></div>
       <div class="feedback-card neutral-feedback"><span class="tag">我們理解到的內容</span><p>${escapeHtml(treatment.neutral_summary)}</p></div>
       <div class="feedback-card treatment-feedback"><span class="tag">${escapeHtml(feedbackHeading(treatment.feedback_heading))}</span><ol>${(treatment.displayed_feedback || []).map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ol></div>
       <div class="revision-question"><h3>接下來，你想如何繼續？</h3><p>你可以根據 Feedback 改進目前的 idea，也可以從頭提交一個全新的 idea。</p></div>
@@ -875,10 +873,8 @@
 
   function renderComplete() {
     const [first, second] = state.submissions;
-    const latest = second || first;
     const kept = !second;
     const gain = second ? numericScore(second.score) - numericScore(first.score) : null;
-    const eligibleForPrize = prizeEligible(latest.score);
     app.innerHTML = `
       <section class="screen">
         <div class="complete-hero">
@@ -906,7 +902,6 @@
             <div class="compare-arrow">→</div>
             <div class="compare-score final"><span>第二輪</span><strong>${formatScore(second.score)}</strong><span class="delta">${formatDelta(gain)} 分</span></div>
           </div>`}
-        <div class="prize-status ${eligibleForPrize ? "is-eligible" : ""}"><strong>${eligibleForPrize ? "🎁 已達到獎品門檻" : "繼續完善你的 idea"}</strong><span>${eligibleForPrize ? "請向現場工作人員展示此頁領取獎品。" : `獎品門檻為 ${PRIZE_THRESHOLD}/100。`}</span></div>
         <div class="code-card"><span>你的匿名體驗編號</span><strong>${state.participant.shortCode}</strong></div>
         <div class="card"><h3>謝謝你的參與</h3><p class="lead">你的研究記錄已安全傳送；本機只保留一份恢復進度用的副本。</p>
           <button id="view-record" class="button secondary record-button" type="button">查看我的資料記錄</button>
