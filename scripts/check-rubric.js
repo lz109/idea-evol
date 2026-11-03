@@ -41,6 +41,10 @@ assert.match(participantApp, /name="coding-level"/);
 assert.match(participantApp, /name="venture-experience"/);
 assert.doesNotMatch(participantApp, /name="role"|name="age-group"|name="ai-use"|name="first-participation"/);
 assert.match(participantApp, /用一年時間創業/);
+assert.match(participantApp, /state\.screen = "ideaSurvey"/);
+assert.match(participantApp, /ideaSurvey: renderIdeaBaselineSurvey/);
+assert.match(participantApp, /在今天之前，這個 idea 的狀態最接近哪一種/);
+assert.match(participantApp, /你願意在未來一年真正推進這個 idea 嗎/);
 
 const participantHandler = await readFile(new URL("../api/participants.js", import.meta.url), "utf8");
 assert.match(participantHandler, /create_class_participant/);
@@ -50,6 +54,14 @@ assert.doesNotMatch(participantHandler, /request\.body\?\.(role|ageGroup|priorAi
 const classProfileMigration = await readFile(new URL("../supabase/migrations/019_student_class_profile.sql", import.meta.url), "utf8");
 assert.match(classProfileMigration, /coding_level smallint/);
 assert.match(classProfileMigration, /create_class_participant/);
+
+const ideaSurveyHandler = await readFile(new URL("../api/idea-survey.js", import.meta.url), "utf8");
+assert.match(ideaSurveyHandler, /save_idea_baseline_survey/);
+assert.match(ideaSurveyHandler, /commitment < 1 \|\| commitment > 5/);
+
+const ideaSurveyMigration = await readFile(new URL("../supabase/migrations/020_idea_baseline_survey.sql", import.meta.url), "utf8");
+assert.match(ideaSurveyMigration, /idea_history.*new_today.*thought_before_private.*shared_before/);
+assert.match(ideaSurveyMigration, /commitment smallint/);
 
 const participantHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.match(participantHtml, /Research Participation &amp; Data Privacy Consent/);

@@ -26,6 +26,9 @@
           role: row.role,
           ventureExperience: row.prior_venture_experience,
           codingLevel: row.coding_level,
+          ideaHistory: row.idea_history,
+          initialIdeaCommitment: row.initial_idea_commitment,
+          ideaBaselineStatus: row.idea_baseline_survey_status || "not_started",
           language: row.participant_language,
           createdAt: row.participant_created_at,
           decision: row.round2_decision || "pending",
@@ -122,7 +125,7 @@
           <div><span class="participant-code">${escapeHtml(participant.shortCode)}</span><span class="participant-role">${escapeHtml(participant.role)}</span></div>
           <div class="participant-tags"><span>${escapeHtml(conditionLabels[participant.condition] || participant.condition)}</span><span class="decision-${escapeHtml(participant.round2ChoiceMode || participant.decision)}">${escapeHtml(decisionLabels[participant.round2ChoiceMode || participant.decision])}</span></div>
         </header>
-        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>Coding 水平：${escapeHtml(participant.codingLevel ? `${participant.codingLevel}/5` : "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
+        <div class="participant-meta"><span>加入时间：${formatDate(participant.createdAt)}</span><span>界面语言：${escapeHtml(participant.language)}</span><span>Coding 水平：${escapeHtml(participant.codingLevel ? `${participant.codingLevel}/5` : "—")}</span><span>创业经验：${escapeHtml(participant.ventureExperience || "—")}</span><span>Idea 经历：${escapeHtml(({ new_today: "今天第一次想到", thought_before_private: "以前想过，未分享", shared_before: "以前想过，也分享过" })[participant.ideaHistory] || "—")}</span><span>初始 commitment：${escapeHtml(participant.initialIdeaCommitment ? `${participant.initialIdeaCommitment}/5` : "—")}</span><span>邮箱：${escapeHtml(participant.contactEmail || "—")}</span><span>未来联系：${participant.outreachConsent ? `已同意（${formatDate(participant.outreachConsentAt)}）` : "未同意"}</span></div>
         <div class="rounds-grid">${submissionPanel(1, participant.submissions[1])}${submissionPanel(2, participant.submissions[2])}</div>
         <details class="admin-feedback"><summary>查看最终版本</summary>
           <div class="pitch-text-block"><span>Final idea · ${escapeHtml(participant.finalScore ?? "—")}/100</span><p>${escapeHtml(participant.finalIdea || "—")}</p></div>
@@ -149,6 +152,8 @@
     const stats = await statsResponse.json();
     const codingLevels = participants.map((item) => Number(item.codingLevel)).filter((value) => Number.isInteger(value));
     const averageCodingLevel = codingLevels.length ? (codingLevels.reduce((sum, value) => sum + value, 0) / codingLevels.length).toFixed(2) : "—";
+    const commitmentValues = participants.map((item) => Number(item.initialIdeaCommitment)).filter((value) => Number.isInteger(value));
+    const averageCommitment = commitmentValues.length ? (commitmentValues.reduce((sum, value) => sum + value, 0) / commitmentValues.length).toFixed(2) : "—";
     const cards = [
       ["参与者", stats.participants], ["新 rubric 第一轮提交", stats.round1Submissions],
       ["新 rubric Version 1", stats.round2Submissions], ["旧 rubric 提交", stats.legacySubmissions], ["保留 Version 0", stats.skippedRound2],
@@ -161,6 +166,8 @@
       ["问卷中途退出", participants.filter((item) => item.feedbackSurvey.status === "exited").length],
       ["平均 Coding 水平", averageCodingLevel],
       ["有创业／创新经验", participants.filter((item) => item.ventureExperience === "有一些" || item.ventureExperience === "有較多經驗").length],
+      ["平均初始 Commitment", averageCommitment],
+      ["曾向别人分享 Idea", participants.filter((item) => item.ideaHistory === "shared_before").length],
     ];
     document.querySelector("#stats-grid").innerHTML = cards.map(([label, value]) => `<div class="stat-card"><span>${label}</span><strong>${value ?? 0}</strong></div>`).join("");
     const labels = { inquiry: "提问组", conclusion: "结论建议组" };

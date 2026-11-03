@@ -31,6 +31,10 @@
     };
   }
 
+  function blankIdeaBaselineSurvey() {
+    return { ideaHistory: null, commitment: null, shownAt: null, completedAt: null };
+  }
+
   let state = loadState();
 
   function blankState() {
@@ -44,6 +48,7 @@
       round2Decision: null,
       treatment: null,
       feedbackShownAt: null,
+      ideaBaselineSurvey: blankIdeaBaselineSurvey(),
       feedbackSurvey: blankFeedbackSurvey(),
     };
   }
@@ -74,6 +79,11 @@
         }));
         survey.destination = ["round2score", "complete"].includes(survey.destination) ? survey.destination : null;
         saved.feedbackSurvey = survey;
+        const ideaSurvey = saved.ideaBaselineSurvey || blankIdeaBaselineSurvey();
+        ideaSurvey.ideaHistory = ["new_today", "thought_before_private", "shared_before"].includes(ideaSurvey.ideaHistory) ? ideaSurvey.ideaHistory : null;
+        const commitment = Number(ideaSurvey.commitment);
+        ideaSurvey.commitment = Number.isInteger(commitment) && commitment >= 1 && commitment <= 5 ? commitment : null;
+        saved.ideaBaselineSurvey = ideaSurvey;
         localStorage.setItem(LANGUAGE_KEY, saved.language);
         if (saved.screen === "loading") saved.screen = "compose";
         return saved;
@@ -258,7 +268,7 @@
           <p class="eyebrow">Instructions · 參與說明</p>
           <div class="challenge-summary-card">
             <h2>Pitch Challenge 活動指南</h2>
-            <p>歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。你的目標是盡量取得更高分。提交第一版後，你會看到 Feedback，並有一次修改目前的 idea 或提交全新 idea 來提高分數的機會。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。</p>
+            <p>歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。你的目標是盡量取得更高分。提交第一版後，你會看到 Feedback，並有一次修改目前的 idea 或提交全新 idea 來提高分數的機會。流程包括一份 2 題的 idea 背景問卷，以及一份 5 題的 Feedback 問卷。</p>
             <p class="challenge-note">請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。</p>
           </div>
         </div>
@@ -653,8 +663,7 @@
           feedback_heading: serverResult.feedback_heading,
           displayed_feedback: serverResult.displayed_feedback || [],
         };
-        state.feedbackShownAt = now();
-        state.screen = "treatment";
+        state.screen = "ideaSurvey";
       } else {
         beginFeedbackSurvey("round2score");
       }
@@ -676,6 +685,10 @@
   function renderTreatment() {
     const treatment = state.treatment;
     const item = state.submissions[0];
+    if (!state.feedbackShownAt) {
+      state.feedbackShownAt = now();
+      saveState();
+    }
     app.innerHTML = `<section class="screen">
       ${progress(3, "Round 1 結果")}
       <p class="eyebrow">Score + Feedback · Round 1</p>
@@ -709,6 +722,127 @@
     document.querySelector("#revise-idea").addEventListener("click", () => decide("revised"));
     document.querySelector("#new-idea").addEventListener("click", () => decide("new"));
     document.querySelector("#keep-idea").addEventListener("click", () => decide("kept"));
+  }
+
+  function renderIdeaBaselineSurvey() {
+    const survey = state.ideaBaselineSurvey || blankIdeaBaselineSurvey();
+    state.ideaBaselineSurvey = survey;
+    const historyOptions = [
+      ["new_today", "這是我今天第一次想到的全新 idea"],
+      ["thought_before_private", "我以前想過，但還沒有跟別人講過"],
+      ["shared_before", "我以前想過，也曾經跟別人講過"],
+    ];
+    const commitmentScale = ["完全不願意", "不太願意", "不確定", "願意", "非常願意"];
+    app.innerHTML = `
+      <section class="screen survey-screen">
+        ${progress(3, "關於你的 idea")}
+        <div class="composer-head">
+          <p class="eyebrow">Before Feedback</p>
+          <h2>請告訴我們這個 idea 的背景</h2>
+          <p class="lead">請根據你剛才提交的第一版 idea 回答。完成後才會顯示分數和 Feedback。</p>
+        </div>
+        <form id="idea-baseline-survey-form" novalidate>
+          <div class="survey-questions">
+            <fieldset class="survey-question" data-idea-question="ideaHistory">
+              <legend><span>1</span>在今天之前，這個 idea 的狀態最接近哪一種？</legend>
+              <div class="survey-choice-list">
+                ${historyOptions.map(([value, label]) => `<label><input type="radio" name="ideaHistory" value="${value}" ${survey.ideaHistory === value ? "checked" : ""}><span>${label}</span></label>`).join("")}
+              </div>
+              <p class="survey-error" role="alert">請回答此問題以繼續。</p>
+            </fieldset>
+            <fieldset class="survey-question" data-idea-question="commitment">
+              <legend><span>2</span>如果你有足夠的時間、資金和支持，你願意在未來一年真正推進這個 idea 嗎？</legend>
+              <div class="survey-scale-key" aria-label="1 至 5 分選項說明">
+                ${commitmentScale.map((label, index) => `<span><strong>${index + 1}</strong>${label}</span>`).join("")}
+              </div>
+              <div class="likert-options">
+                ${commitmentScale.map((label, index) => {
+                  const value = index + 1;
+                  return `<label><input type="radio" name="commitment" value="${value}" ${survey.commitment === value ? "checked" : ""}><span aria-hidden="true">${value}</span><span class="sr-only">${label}</span></label>`;
+                }).join("")}
+              </div>
+              <p class="survey-error" role="alert">請回答此問題以繼續。</p>
+            </fieldset>
+          </div>
+          <div class="sticky-action"><button id="idea-survey-continue" class="button" type="submit" disabled>查看分數與 Feedback <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>`;
+
+    if (!survey.shownAt) {
+      survey.shownAt = now();
+      saveState();
+      apiRequest("/api/idea-survey", { method: "POST", body: JSON.stringify({ action: "shown" }), timeoutMs: 12_000 }).catch(() => {});
+      track("idea_baseline_survey_shown");
+    }
+
+    const form = document.querySelector("#idea-baseline-survey-form");
+    const continueButton = document.querySelector("#idea-survey-continue");
+    const updateValidation = (showMissing = false) => {
+      const complete = Boolean(survey.ideaHistory) && survey.commitment !== null;
+      continueButton.disabled = !complete;
+      [["ideaHistory", survey.ideaHistory], ["commitment", survey.commitment]].forEach(([key, value]) => {
+        const fieldset = form.querySelector(`[data-idea-question="${key}"]`);
+        fieldset.classList.toggle("is-missing", showMissing && (value === null || value === ""));
+        fieldset.querySelector(".survey-error").classList.toggle("show", showMissing && (value === null || value === ""));
+      });
+      return complete;
+    };
+    updateValidation(Boolean(survey.ideaHistory) || survey.commitment !== null);
+
+    form.addEventListener("change", (event) => {
+      if (event.target.name === "ideaHistory") survey.ideaHistory = event.target.value;
+      if (event.target.name === "commitment") survey.commitment = Number(event.target.value);
+      saveState();
+      updateValidation(true);
+    });
+
+    apiRequest("/api/idea-survey", { method: "GET", timeoutMs: 12_000 }).then((remote) => {
+      if (!survey.ideaHistory && ["new_today", "thought_before_private", "shared_before"].includes(remote?.idea_history)) {
+        survey.ideaHistory = remote.idea_history;
+        const input = form.querySelector(`input[name="ideaHistory"][value="${remote.idea_history}"]`);
+        if (input) input.checked = true;
+      }
+      const remoteCommitment = Number(remote?.commitment);
+      if (survey.commitment === null && Number.isInteger(remoteCommitment) && remoteCommitment >= 1 && remoteCommitment <= 5) {
+        survey.commitment = remoteCommitment;
+        const input = form.querySelector(`input[name="commitment"][value="${remoteCommitment}"]`);
+        if (input) input.checked = true;
+      }
+      if (remote?.completed_at) survey.completedAt = remote.completed_at;
+      saveState();
+      updateValidation(Boolean(survey.ideaHistory) || survey.commitment !== null);
+      if (remote?.survey_status === "completed") {
+        state.screen = "treatment";
+        saveState();
+        render();
+      }
+    }).catch(() => {});
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!updateValidation(true)) return;
+      continueButton.disabled = true;
+      continueButton.textContent = "正在儲存…";
+      form.querySelectorAll("input").forEach((input) => { input.disabled = true; });
+      try {
+        await apiRequest("/api/idea-survey", {
+          method: "POST",
+          body: JSON.stringify({ action: "complete", ideaHistory: survey.ideaHistory, commitment: survey.commitment }),
+          timeoutMs: 20_000,
+          timeoutMessage: "問卷儲存等候時間過長，請再試一次。",
+        });
+        survey.completedAt = now();
+        state.screen = "treatment";
+        saveState();
+        track("idea_baseline_survey_completed", { ideaHistory: survey.ideaHistory, commitment: survey.commitment });
+        render();
+      } catch (error) {
+        form.querySelectorAll("input").forEach((input) => { input.disabled = false; });
+        continueButton.innerHTML = `查看分數與 Feedback <span aria-hidden="true">→</span>`;
+        updateValidation(true);
+        showToast(error.message);
+      }
+    });
   }
 
   function beginFeedbackSurvey(destination) {
@@ -919,6 +1053,7 @@
       profile: renderProfile,
       compose: renderCompose,
       loading: renderLoading,
+      ideaSurvey: renderIdeaBaselineSurvey,
       treatment: renderTreatment,
       feedbackSurvey: renderFeedbackSurvey,
       round2score: renderRound2Score,
@@ -936,6 +1071,7 @@
       submissions: state.submissions,
       draft: state.draft,
       round2Decision: state.round2Decision,
+      ideaBaselineSurvey: state.ideaBaselineSurvey,
       feedbackSurvey: state.feedbackSurvey,
       interfaceLanguage: interfaceLanguage(),
     };
@@ -948,11 +1084,13 @@
 
   function submissionRecord(item) {
     if (!item) return `<section class="record-round is-empty"><h3>尚未提交</h3></section>`;
+    const round1Hidden = item.round === 1 && !state.ideaBaselineSurvey?.completedAt;
     const round2Hidden = item.round === 2 && !state.feedbackSurvey?.completedAt;
+    const scoreHidden = round1Hidden || round2Hidden;
     return `<section class="record-round">
-      <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong class="${round2Hidden ? "score-pending" : ""}">${round2Hidden ? "問卷完成後顯示" : `${formatScore(item.score)}<small>/100</small>`}</strong></div>
+      <div class="record-round-head"><h3>第 ${item.round} 輪</h3><strong class="${scoreHidden ? "score-pending" : ""}">${scoreHidden ? "問卷完成後顯示" : `${formatScore(item.score)}<small>/100</small>`}</strong></div>
       <div class="record-field"><span>Pitch</span><p>${escapeHtml(submissionPitch(item))}</p></div>
-      ${item.round === 1 && state.treatment ? `<div class="record-field"><span>我們理解到的內容</span><p>${escapeHtml(state.treatment.neutral_summary)}</p></div><div class="record-field"><span>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</span><ol>${(state.treatment.displayed_feedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
+      ${item.round === 1 && !round1Hidden && state.treatment ? `<div class="record-field"><span>我們理解到的內容</span><p>${escapeHtml(state.treatment.neutral_summary)}</p></div><div class="record-field"><span>${escapeHtml(feedbackHeading(state.treatment.feedback_heading))}</span><ol>${(state.treatment.displayed_feedback || []).map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
       ${item.round === 2 && !round2Hidden && item.finalFeedback?.length ? `<div class="record-field"><span>${state.round2Decision?.status === "new" ? "全新 idea 的 Feedback" : "修改後 idea 的 Feedback"}</span><ol>${item.finalFeedback.map((text) => `<li>${escapeHtml(text)}</li>`).join("")}</ol></div>` : ""}
       <time>${formatRecordDate(item.submittedAt)}</time>
     </section>`;
@@ -986,6 +1124,21 @@
         <ol>${FEEDBACK_SURVEY_KEYS.map((key) => `<li><span>${surveyLabels[key]}</span><strong>${survey.answers[key] ?? "—"}/5</strong></li>`).join("")}</ol>
         <p>${survey.completedAt ? `已完成：${formatRecordDate(survey.completedAt)}` : survey.lastExitedAt ? `未完成；最後退出：${formatRecordDate(survey.lastExitedAt)}` : "尚未完成"}</p>
       </details>` : "";
+    const ideaSurvey = state.ideaBaselineSurvey || blankIdeaBaselineSurvey();
+    const ideaHistoryLabels = {
+      new_today: "今天第一次想到",
+      thought_before_private: "以前想過，未向別人分享",
+      shared_before: "以前想過，也向別人分享過",
+    };
+    const ideaSurveyRecord = ideaSurvey.shownAt ? `
+      <details class="record-survey">
+        <summary>Idea 背景與初始 commitment</summary>
+        <ol>
+          <li><span>Idea 經歷</span><strong>${escapeHtml(ideaHistoryLabels[ideaSurvey.ideaHistory] || "—")}</strong></li>
+          <li><span>資源充足時的推進意願</span><strong>${ideaSurvey.commitment ?? "—"}/5</strong></li>
+        </ol>
+        <p>${ideaSurvey.completedAt ? `已完成：${formatRecordDate(ideaSurvey.completedAt)}` : "尚未完成"}</p>
+      </details>` : "";
     return `
       <div class="record-identity">
         <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
@@ -997,6 +1150,7 @@
         ${submissionRecord(state.submissions[0])}
         ${submissionRecord(state.submissions[1])}
       </div>
+      ${ideaSurveyRecord}
       ${surveyRecord}
       ${emailForm}`;
   }

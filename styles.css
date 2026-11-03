@@ -259,6 +259,12 @@ textarea::placeholder { color: #9ba59f; }
 .survey-question.is-missing { border-color: #d88b76; background: #fff9f6; }
 .survey-question legend { width: 100%; margin-bottom: 14px; padding: 0; color: var(--ink); font-size: 16px; font-weight: 700; line-height: 1.45; }
 .survey-question legend > span { width: 27px; height: 27px; margin-right: 9px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--mint); font-size: 12px; vertical-align: middle; }
+.survey-choice-list { display: grid; gap: 8px; }
+.survey-choice-list label { position: relative; cursor: pointer; }
+.survey-choice-list input { position: absolute; opacity: 0; pointer-events: none; }
+.survey-choice-list label > span { min-height: 48px; padding: 11px 14px; display: flex; align-items: center; border: 1px solid #cdd5cf; border-radius: 12px; background: #fffefa; color: var(--muted); font-size: 14px; font-weight: 700; line-height: 1.4; transition: 140ms ease; }
+.survey-choice-list input:checked + span { border-color: var(--ink); background: var(--mint); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); transform: translate(-1px, -1px); }
+.survey-choice-list input:focus-visible + span { outline: 3px solid rgba(209, 239, 85, .7); outline-offset: 2px; }
 .likert-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .likert-options label { position: relative; cursor: pointer; }
 .likert-options input { position: absolute; opacity: 0; pointer-events: none; }
