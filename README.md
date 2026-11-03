@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 `supabase/migrations/001_initial.sql` 至 `018_pitch_500_limit.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
+然後開啟 `http://localhost:3000`。本機 AI 聯調需要先配置 `.env.local`，並在 Supabase 依檔名順序執行 migrations；學生課堂版本還需要執行 `019_student_class_profile.sql`。項目自帶的本地服務器會同時運行靜態頁面與 `/api` Functions。
 
 语音输入采用 Azure Speech 香港 `eastasia` 区域实时转写。启用步骤见 [`docs/AZURE_SPEECH_SETUP.md`](docs/AZURE_SPEECH_SETUP.md)。
 

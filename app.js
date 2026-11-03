@@ -260,7 +260,7 @@
           <p class="eyebrow">Instructions · 參與說明</p>
           <div class="challenge-summary-card">
             <h2>Pitch Challenge 活動指南</h2>
-            <p>歡迎參加 Pitch Challenge！請提交一個你自己的創意，簡要說明你發現的問題以及提出的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 ${PRIZE_THRESHOLD} 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
+            <p>歡迎參加 Pitch Challenge！想像你擁有充足的資源，並可以用一年時間創業：你最想創辦什麼？請提交一個自己的創意，簡要說明你想服務的用戶、他們面對的問題，以及你的解決方案。提交後，你將獲得即時評分與 Feedback，並可以選擇修改目前的 idea、提交一個全新的 idea，或保留原版。流程還包括一份簡短的 5 題問卷，用來了解你對第一輪書面 AI Feedback 的看法。完成挑戰後，如果你的最終得分達到 ${PRIZE_THRESHOLD} 分或以上，請截圖保存成績頁面，並向現場工作人員出示截圖兌換獎品。</p>
             <p class="challenge-note">請盡量提交自己的原創想法。整個挑戰大約需要 5–8 分鐘。</p>
           </div>
         </div>
@@ -279,62 +279,47 @@
         ${progress(1, "關於你")}
         <div class="composer-head">
           <p class="eyebrow">先認識一下</p>
-          <h2>請告訴我們一些基本資料</h2>
-          <p class="lead">不需要姓名或電郵。這些資料只用於研究分析，不影響隨機分組或獎品資格。</p>
+          <h2>開始前，請回答兩個簡短問題</h2>
+          <p class="lead">不需要姓名、年齡或職業。這些資料只用於研究分析，不影響隨機分組或獎品資格。</p>
         </div>
         <div class="field profile-field">
-          <div class="field-label"><span>你的身份</span><span class="field-hint">必填</span></div>
+          <div class="field-label"><span>你如何評價自己目前的 coding 水平？</span><span class="field-hint">必填</span></div>
           <div class="choice-grid">
-            ${["高中生", "本科生", "研究生", "家長", "教師／教育工作者", "創業者", "業界人士", "港大校友", "其他訪客"].map((role) => `
-              <label class="choice"><input type="radio" name="role" value="${role}"><span>${role}</span></label>`).join("")}
+            ${[
+              ["1", "1 · 完全不會"],
+              ["2", "2 · 初學者"],
+              ["3", "3 · 有基礎"],
+              ["4", "4 · 熟練"],
+              ["5", "5 · 非常精通"],
+            ].map(([value, label]) => `<label class="choice"><input type="radio" name="coding-level" value="${value}"><span>${label}</span></label>`).join("")}
           </div>
-        </div>
-        <div class="field profile-field"><div class="field-label"><span>年齡組別</span><span class="field-hint">必填</span></div>
-          <div class="choice-grid">${["15 歲或以下", "16–18 歲", "19–24 歲", "25–34 歲", "35–44 歲", "45 歲或以上"].map((value) => `<label class="choice"><input type="radio" name="age-group" value="${value}"><span>${value}</span></label>`).join("")}</div>
         </div>
         <div class="field profile-field"><div class="field-label"><span>你是否有創業或創新項目經驗？</span><span class="field-hint">必填</span></div>
           <div class="choice-grid">${["沒有", "有一些", "有較多經驗"].map((value) => `<label class="choice"><input type="radio" name="venture-experience" value="${value}"><span>${value}</span></label>`).join("")}</div>
-        </div>
-        <div class="field profile-field"><div class="field-label"><span>你平時使用生成式 AI 的頻率？</span><span class="field-hint">必填</span></div>
-          <div class="choice-grid">${["從不", "偶爾", "每月數次", "每週數次", "幾乎每天"].map((value) => `<label class="choice"><input type="radio" name="ai-use" value="${value}"><span>${value}</span></label>`).join("")}</div>
-        </div>
-        <div class="field profile-field">
-          <div class="field-label"><span>這是你第一次參加本次 Pitch Challenge 嗎？</span><span class="field-hint">必填</span></div>
-          <p class="field-help">此答案只用於識別可能的重複參與，不影響隨機分組、體驗流程或獎品資格。</p>
-          <div class="choice-grid">
-            ${[
-              ["yes", "是，這是第一次"],
-              ["no", "否，我之前參加過"],
-              ["unsure", "不確定"],
-            ].map(([value, label]) => `<label class="choice"><input type="radio" name="first-participation" value="${value}"><span>${label}</span></label>`).join("")}
-          </div>
         </div>
         <div class="sticky-action"><button id="create-session" class="button" type="button" disabled>建立匿名體驗 <span aria-hidden="true">→</span></button></div>
       </section>`;
 
     const radios = [...document.querySelectorAll('.profile-field input[type="radio"]')];
     const button = document.querySelector("#create-session");
-    const profileComplete = () => ["role", "age-group", "venture-experience", "ai-use", "first-participation"].every((name) => document.querySelector(`input[name="${name}"]:checked`));
+    const profileComplete = () => ["venture-experience", "coding-level"].every((name) => document.querySelector(`input[name="${name}"]:checked`));
     radios.forEach((radio) => radio.addEventListener("change", () => { button.disabled = !profileComplete(); }));
     button.addEventListener("click", async () => {
-      const role = document.querySelector('input[name="role"]:checked').value;
-      const ageGroup = document.querySelector('input[name="age-group"]:checked').value;
       const priorVentureExperience = document.querySelector('input[name="venture-experience"]:checked').value;
-      const priorAiUse = document.querySelector('input[name="ai-use"]:checked').value;
-      const firstParticipation = document.querySelector('input[name="first-participation"]:checked').value;
+      const codingLevel = Number(document.querySelector('input[name="coding-level"]:checked').value);
       const selectedLanguage = interfaceLanguage();
       button.disabled = true;
       button.textContent = "正在建立匿名體驗…";
       try {
         const created = await apiRequest("/api/participants", {
           method: "POST",
-          body: JSON.stringify({ role, ageGroup, priorVentureExperience, priorAiUse, firstParticipation, interfaceLanguage: selectedLanguage, consentedAt: now() }),
+          body: JSON.stringify({ priorVentureExperience, codingLevel, interfaceLanguage: selectedLanguage, consentedAt: now() }),
         });
         state.participant = {
           participantId: created.participant_id,
           shortCode: created.short_code,
           sessionToken: created.sessionToken,
-          role, ageGroup, priorVentureExperience, priorAiUse, firstParticipation, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
+          role: "學生", priorVentureExperience, codingLevel, consentedAt: now(), createdAt: now(), interfaceLanguage: selectedLanguage,
         };
       } catch (error) {
         button.disabled = false;
@@ -408,7 +393,7 @@
         <div class="composer-head">
           <p class="eyebrow">${isNewIdea ? "New idea · Version 1" : isSecond ? "Revision · Version 1" : "First draft · Version 0"}</p>
           <h2>${isNewIdea ? "提交一個全新的 idea" : isSecond ? "修改你的 idea" : "你的 idea 是什麼？"}</h2>
-          <p class="lead">${isNewIdea ? "第一版已預先填入。如要提交全新的 idea，請直接替換原有內容，然後提交最終版本。" : isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "描述一個你注意到的問題和可能的解決方案，最多 500 字。你的想法不需要完整成熟，也沒有唯一正確答案。"}</p>
+          <p class="lead">${isNewIdea ? "第一版已預先填入。如要提交全新的 idea，請直接替換原有內容，然後提交最終版本。" : isSecond ? "第一版已預先填入。根據你剛才看到的 Feedback 修改，然後提交最終版本。" : "想像你擁有充足的資源，並可以用一年時間創業。你最想創辦什麼？描述你注意到的問題和可能的解決方案，最多 500 字。"}</p>
         </div>
         ${isSecond && !isNewIdea ? draftSummary() : ""}
         <div class="writing-guide" aria-label="寫作提示">
@@ -1009,8 +994,8 @@
     return `
       <div class="record-identity">
         <div><span>匿名編號</span><strong>${escapeHtml(state.participant.shortCode)}</strong></div>
-        <div><span>參與者身份</span><strong>${escapeHtml(state.participant.role)}</strong></div>
-        <div><span>是否首次參加</span><strong>${escapeHtml(({ yes: "是，這是第一次", no: "否，我之前參加過", unsure: "不確定" })[state.participant.firstParticipation] || "—")}</strong></div>
+        <div><span>Coding 水平</span><strong>${escapeHtml(state.participant.codingLevel ? `${state.participant.codingLevel}/5` : "—")}</strong></div>
+        <div><span>創業經驗</span><strong>${escapeHtml(state.participant.priorVentureExperience || "—")}</strong></div>
         <div><span>目前狀態</span><strong>${decision}</strong></div>
       </div>
       <div class="record-rounds">

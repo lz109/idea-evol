@@ -82,6 +82,12 @@ To increase the participant-facing idea limit to 500 English words or 500 Chines
 
 `supabase/migrations/018_pitch_500_limit.sql`
 
+For the student-class variant, run the additive profile migration:
+
+`supabase/migrations/019_student_class_profile.sql`
+
+Migration 019 adds a 1–5 self-rated coding level and a separate participant-creation RPC for the class interface. It does not remove or reinterpret age, role, AI-use or first-participation fields from historical Info Day records. New class participants store those uncollected fields as `null`, use the fixed role `學生`, and continue to save prior venture experience.
+
 Migration 007 is retained only for compatibility with older clients and historical data; the current app does not collect or require that field. Migration 008 can run directly after 006. Migrations 008–016 establish the AI evaluation lifecycle, retry metadata, token/latency records, historical leaderboard support, a canonical single-field idea, the historical five-dimension rubric, immediate post-score server-side inquiry/conclusion randomization, matched feedback renderings, final-version persistence and event tracking. Migration 017 supersedes that historical rubric for all new submissions while preserving the original data unchanged. The current participant app does not expose a leaderboard endpoint or interface.
 
 ## 2. Collect the server credentials

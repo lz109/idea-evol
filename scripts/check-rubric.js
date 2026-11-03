@@ -37,6 +37,19 @@ assert.match(participantApp, /function prizeEligible\(value\) \{ return numericS
 assert.match(participantApp, /count > 0 && count <= 500/);
 assert.match(participantApp, /maxlength="10000"/);
 assert.doesNotMatch(participantApp, /\/api\/leaderboard|renderLeaderboard|loadLeaderboard/);
+assert.match(participantApp, /name="coding-level"/);
+assert.match(participantApp, /name="venture-experience"/);
+assert.doesNotMatch(participantApp, /name="role"|name="age-group"|name="ai-use"|name="first-participation"/);
+assert.match(participantApp, /用一年時間創業/);
+
+const participantHandler = await readFile(new URL("../api/participants.js", import.meta.url), "utf8");
+assert.match(participantHandler, /create_class_participant/);
+assert.match(participantHandler, /codingLevel < 1 \|\| codingLevel > 5/);
+assert.doesNotMatch(participantHandler, /request\.body\?\.(role|ageGroup|priorAiUse|firstParticipation)/);
+
+const classProfileMigration = await readFile(new URL("../supabase/migrations/019_student_class_profile.sql", import.meta.url), "utf8");
+assert.match(classProfileMigration, /coding_level smallint/);
+assert.match(classProfileMigration, /create_class_participant/);
 
 const participantHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.match(participantHtml, /Research Participation &amp; Data Privacy Consent/);
