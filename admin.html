@@ -1,48 +1,61 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="zh-CN">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <title>Research Dashboard · Venture Engineering Lab</title>
-    <link rel="stylesheet" href="styles.css" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>课堂研究管理</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="admin-shell">
-      <header class="admin-header">
-        <div><p class="eyebrow">Venture Engineering Lab</p><h1>Research dashboard</h1></div>
-        <a class="admin-back" href="/">返回体验</a>
-      </header>
-      <section id="admin-login" class="card admin-login">
-        <h2>管理员访问</h2>
-        <p class="lead">输入在 Vercel 中设置的管理员导出密码。密码只保存在当前标签页。</p>
-        <label class="field-label" for="admin-token">管理员密码</label>
-        <input id="admin-token" class="admin-input" type="password" autocomplete="current-password" />
-        <button id="admin-open" class="button" type="button">打开 dashboard</button>
-        <p id="admin-error" class="admin-error" role="alert"></p>
+    <header><a href="/">Idea Workshop</a><span>研究管理</span></header>
+    <main>
+      <h1>课堂研究管理</h1>
+      <p>
+        现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。
+      </p>
+      <form id="auth">
+        <label for="secret">管理密钥</label
+        ><input
+          id="secret"
+          type="password"
+          required
+          autocomplete="off"
+        /><button>连接后台</button>
+      </form>
+      <section id="dashboard" hidden>
+        <h2>阶段进度</h2>
+        <button id="refresh" class="secondary">刷新</button>
+        <div id="progress" class="table-wrap"></div>
+        <h2>课堂入口</h2>
+        <p>
+          <a href="/tell" target="_blank" rel="noopener">Tell 组：/tell</a> ·
+          <a href="/ask" target="_blank" rel="noopener">Ask 组：/ask</a>
+        </p>
+        <p>
+          无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的
+          CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。
+        </p>
+        <h2>主持人记录</h2>
+        <form id="note">
+          <label for="note-session">课次编号</label
+          ><input id="note-session" required /><label for="note-text"
+            >口头宣布的阶段或异常说明</label
+          ><textarea id="note-text" required></textarea
+          ><button>记录服务器时间</button>
+        </form>
+        <h2>研究导出</h2>
+        <p>
+          研究包含全文及原始 UTC
+          时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。
+        </p>
+        <label
+          ><input type="checkbox" id="practice" style="width: auto" />
+          导出演练数据（与正式研究分开）</label
+        ><button id="research">下载研究 JSON</button
+        ><button id="blind" class="secondary">下载盲评文本与配对密钥</button>
       </section>
-      <section id="admin-content" class="hidden">
-        <div class="admin-toolbar">
-          <div><p class="eyebrow">Live overview</p><h2>现场数据</h2></div>
-          <div class="admin-actions"><button id="admin-refresh" class="button secondary" type="button">刷新</button><button id="admin-export" class="button" type="button">导出 CSV</button></div>
-        </div>
-        <div id="stats-grid" class="stats-grid"></div>
-        <div class="card"><h3>随机分组人数</h3><div id="condition-stats" class="condition-stats"></div></div>
-        <section class="admin-submissions-section">
-          <div class="submissions-heading">
-            <div><p class="eyebrow">Participant responses</p><h2>参与者提交内容</h2></div>
-            <span id="participant-result-count" class="admin-result-count">0 位参与者</span>
-          </div>
-          <div class="submission-controls">
-            <label class="admin-search"><span class="sr-only">搜索参与者或内容</span><input id="submission-search" class="admin-input" type="search" placeholder="搜索匿名短码、Problem 或 Solution…" /></label>
-            <label><span class="sr-only">筛选实验组</span><select id="condition-filter" class="admin-select"><option value="">全部实验组</option><option value="inquiry">提问组</option><option value="conclusion">结论建议组</option></select></label>
-            <label><span class="sr-only">筛选第二轮状态</span><select id="round-filter" class="admin-select"><option value="">全部第二轮状态</option><option value="revised">修改原 idea</option><option value="new">提交全新 idea</option><option value="kept">保留原版</option><option value="pending">尚未决定</option></select></label>
-          </div>
-          <div id="participant-submissions" class="participant-submissions"></div>
-        </section>
-        <p id="updated-at" class="admin-updated"></p>
-      </section>
-    </div>
-    <script src="admin.js"></script>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="/admin.js"></script>
   </body>
 </html>

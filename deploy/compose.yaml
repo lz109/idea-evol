@@ -1,0 +1,65 @@
+name: idea-evol-hk
+services:
+  app:
+    image: idea-evol-hk:${APP_VERSION:-local}
+    build:
+      context: ..
+    restart: unless-stopped
+    env_file: ../.env.production
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      TRUST_PROXY: "1"
+    volumes:
+      - ./secrets:/run/secrets:ro
+    expose:
+      - "3000"
+    init: true
+    stop_grace_period: 100s
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in deploy/deploy.env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in deploy/deploy.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  migrate:
+    image: idea-evol-hk:${APP_VERSION:-local}
+    profiles: [tools]
+    env_file: ../.env.migration
+    volumes:
+      - ./secrets:/run/secrets:ro
+    command: [node, scripts/init-classroom.js]
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+volumes:
+  caddy_data:
+  caddy_config:

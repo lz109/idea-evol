@@ -4,12 +4,25 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check i18n.js && node --check admin.js && node --check api/_lib.js && node --check api/_ai.js && node --check api/participants.js && node --check api/submissions.js && node --check api/feedback.js && node --check api/decision.js && node --check api/survey.js && node --check api/events.js && node --check api/contact-email.js && node --check api/speech-token.js && node --check scripts/dev-server.js && node scripts/check-rubric.js",
-    "dev": "node --env-file=.env.local scripts/dev-server.js"
+    "check": "node --check app.js && node --check admin.js && node --check api/classroom.js && node --check api/_classroom-ai.js && node --check scripts/init-classroom.js && node --check scripts/server.js && node --check classroom-language.js",
+    "dev": "node --env-file=.env.local scripts/dev-server.js",
+    "start": "node scripts/server.js",
+    "db:init": "node scripts/init-database.js",
+    "test": "node --test tests/*.test.js",
+    "test:integration": "node tests/classroom-integration.js",
+    "db:classroom": "node scripts/init-classroom.js",
+    "test:deepseek": "node --env-file=.env.local scripts/test-deepseek.js"
   },
   "dependencies": {
     "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "openai": "^7.23.0",
+    "pg": "^8.23.1",
     "undici": "^7.29.1"
+  },
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   }
 }

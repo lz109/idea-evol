@@ -1,0 +1,14 @@
+{
+    email {$ACME_EMAIL}
+}
+{$DOMAIN} {
+    encode zstd gzip
+    reverse_proxy app:3000 {
+        # The app is reachable only through this proxy. Replace client-supplied
+        # forwarding headers so rate limits cannot be bypassed with a fake IP.
+        header_up X-Forwarded-For {remote_host}
+        transport http {
+            response_header_timeout 90s
+        }
+    }
+}

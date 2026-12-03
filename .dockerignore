@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+node_modules
+deploy/secrets
+*.log
+.DS_Store

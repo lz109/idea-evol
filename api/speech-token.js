@@ -1,4 +1,4 @@
-import { allowMethod, handleError, json, participantAuth, rateLimit, select, validateOrigin } from "./_lib.js";
+import { allowMethod, handleError, json, participantAuth, rateLimit, validParticipantSession, validateOrigin } from "./_lib.js";
 
 function speechConfiguration() {
   const key = process.env.AZURE_SPEECH_KEY;
@@ -12,8 +12,7 @@ function speechConfiguration() {
 }
 
 async function verifyParticipantSession(auth) {
-  const rows = await select(`participants?id=eq.${encodeURIComponent(auth.participantId)}&session_token_hash=eq.${encodeURIComponent(auth.tokenHash)}&select=id&limit=1`);
-  if (!Array.isArray(rows) || !rows.length) {
+  if (!await validParticipantSession(auth.participantId, auth.tokenHash)) {
     const error = new Error("Participant session is invalid");
     error.status = 401;
     throw error;

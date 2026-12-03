@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 
-const required = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "IP_HASH_SALT"];
+import { rpc } from "./_database.js";
+export { rpc, readAdminView, validParticipantSession } from "./_database.js";
+
+const required = ["DATABASE_URL", "IP_HASH_SALT"];
 
 export function assertConfigured() {
   const missing = required.filter((key) => !process.env[key]);
@@ -28,15 +31,12 @@ export function allowMethod(request, response, methods) {
 export function validateOrigin(request) {
   const origin = request.headers.origin;
   if (!origin) return;
-  const forwardedProto = String(request.headers["x-forwarded-proto"] || "https").split(",")[0];
-  const allowed = new Set([
-    process.env.APP_ORIGIN,
-    request.headers.host ? `${forwardedProto}://${request.headers.host}` : null,
-    "http://localhost:4173",
-    "http://127.0.0.1:4173",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-  ].filter(Boolean));
+  const allowed = new Set([process.env.APP_ORIGIN]);
+  if (process.env.NODE_ENV !== "production") {
+    for (const host of ["localhost", "127.0.0.1"]) {
+      for (const port of [3000, 4173]) allowed.add(`http://${host}:${port}`);
+    }
+  }
   if (!allowed.has(origin)) {
     const error = new Error("Origin not allowed");
     error.status = 403;
@@ -58,65 +58,9 @@ export function randomToken() {
 }
 
 export function requestIp(request) {
-  const forwarded = request.headers["x-forwarded-for"];
+  const forwarded = process.env.TRUST_PROXY === "1" ? request.headers["x-forwarded-for"] : null;
   return String(Array.isArray(forwarded) ? forwarded[0] : forwarded || request.socket?.remoteAddress || "unknown")
     .split(",")[0].trim();
-}
-
-async function supabaseFetch(path, options = {}, attempts = 3) {
-  assertConfigured();
-  const url = `${process.env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`;
-  let lastError;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: options.signal || AbortSignal.timeout(15_000),
-        headers: {
-          apikey: process.env.SUPABASE_SECRET_KEY,
-          Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY}`,
-          "Content-Type": "application/json",
-          ...options.headers,
-        },
-      });
-      const text = await response.text();
-      const data = text ? JSON.parse(text) : null;
-      if (!response.ok) {
-        const error = new Error(data?.message || data?.hint || `Database request failed (${response.status})`);
-        error.status = response.status >= 500 ? 502 : response.status;
-        error.details = data;
-        if (response.status < 500) throw error;
-        lastError = error;
-      } else {
-        return data;
-      }
-    } catch (error) {
-      lastError = error;
-      if (error.status && error.status < 500) throw error;
-    }
-    if (attempt < attempts - 1) await new Promise((resolve) => setTimeout(resolve, 120 * (attempt + 1)));
-  }
-  throw lastError || new Error("Database unavailable");
-}
-
-export function rpc(name, payload) {
-  return supabaseFetch(`rpc/${name}`, { method: "POST", body: JSON.stringify(payload) });
-}
-
-export function select(path) {
-  return supabaseFetch(path, { method: "GET" });
-}
-
-export async function selectAll(path, pageSize = 1000) {
-  const rows = [];
-  for (let from = 0; ; from += pageSize) {
-    const page = await supabaseFetch(path, {
-      method: "GET",
-      headers: { Range: `${from}-${from + pageSize - 1}` },
-    });
-    rows.push(...(page || []));
-    if (!page || page.length < pageSize) return rows;
-  }
 }
 
 export async function rateLimit(request, action, limit, windowSeconds) {
@@ -144,7 +88,7 @@ export function participantAuth(request) {
 }
 
 export function handleError(response, error) {
-  console.error(error);
+  console.error("API failure", { status: error.status || 500, code: error.code || "unknown" });
   json(response, error.status || 500, {
     error: error.status === 429 ? "rate_limited" : error.status === 401 ? "unauthorized" : "request_failed",
     message: error.status && error.status < 500 ? error.message : "The service is temporarily unavailable.",
@@ -155,8 +99,10 @@ export function requireAdmin(request) {
   const expected = process.env.ADMIN_EXPORT_TOKEN || "";
   const auth = String(request.headers.authorization || "");
   const supplied = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!expected || !supplied || expected.length !== supplied.length ||
-      !crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(supplied))) {
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  if (!expected || !supplied || expectedBytes.length !== suppliedBytes.length ||
+      !crypto.timingSafeEqual(expectedBytes, suppliedBytes)) {
     const error = new Error("Admin access required");
     error.status = 401;
     throw error;

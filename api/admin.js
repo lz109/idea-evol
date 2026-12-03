@@ -1,4 +1,4 @@
-import { allowMethod, handleError, json, requireAdmin, rpc, selectAll } from "./_lib.js";
+import { allowMethod, handleError, json, requireAdmin, rpc, readAdminView } from "./_lib.js";
 
 function csvCell(value) {
   let text = value == null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
@@ -6,14 +6,14 @@ function csvCell(value) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
-async function adminRows(order) {
+async function adminRows(direction) {
   const [rows, contacts, round2Choices, feedbackSurveys, participationHistory, fourDimensionScores] = await Promise.all([
-    selectAll(`admin_export?select=*&order=${order}`),
-    selectAll("admin_contacts?select=*"),
-    selectAll("admin_round2_choices?select=*"),
-    selectAll("admin_feedback_perception_surveys?select=*"),
-    selectAll("admin_participation_history?select=*"),
-    selectAll("admin_four_dimension_scores?select=*"),
+    readAdminView("admin_export", direction),
+    readAdminView("admin_contacts"),
+    readAdminView("admin_round2_choices"),
+    readAdminView("admin_feedback_perception_surveys"),
+    readAdminView("admin_participation_history"),
+    readAdminView("admin_four_dimension_scores"),
   ]);
   const contactByParticipant = new Map((contacts || []).map((item) => [item.participant_id, item]));
   const choiceByParticipant = new Map((round2Choices || []).map((item) => [item.participant_id, item.choice_mode]));
@@ -52,12 +52,12 @@ export default async function handler(request, response) {
   try {
     requireAdmin(request);
     if (request.query?.view === "submissions") {
-      const rows = await adminRows("participant_created_at.desc,round.asc");
+      const rows = await adminRows("desc");
       json(response, 200, { rows: rows || [], count: rows?.length || 0 });
       return;
     }
     if (request.query?.format === "csv") {
-      const rows = await adminRows("participant_created_at.asc,round.asc");
+      const rows = await adminRows("asc");
       const columns = rows?.length ? Object.keys(rows[0]) : [];
       const csv = [columns.map(csvCell).join(","), ...(rows || []).map((row) => columns.map((key) => csvCell(row[key])).join(","))].join("\r\n");
       response.status(200)
