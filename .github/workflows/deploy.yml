@@ -1,0 +1,86 @@
+name: Test and deploy to Aliyun
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: idea_evol_hk_test_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://idea_evol_app:ci-app-password@127.0.0.1:5432/idea_evol_hk_test_ci
+      MIGRATION_DATABASE_URL: postgresql://postgres:ci-only-password@127.0.0.1:5432/idea_evol_hk_test_ci
+      DATABASE_SSL: disable
+      CONFIRM_NEW_DATABASE: idea_evol_hk_test_ci
+      APP_DATABASE_ROLE: idea_evol_app
+      IP_HASH_SALT: ci-only-salt-not-used-in-production
+      AI_MODE: mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: python3 -m unittest discover -s tests -p "test_*.py"
+      - name: Prepare isolated test database
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          const c = new pg.Client({connectionString: process.env.MIGRATION_DATABASE_URL});
+          await c.connect();
+          await c.query("CREATE ROLE idea_evol_app LOGIN PASSWORD 'ci-app-password'");
+          await c.end();
+          NODE
+          npm run db:classroom
+      - run: npm run test:integration
+      - run: docker build -t idea-evol-ci:${{ github.sha }} .
+  deploy:
+    name: Verify Aliyun deployment
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ALIYUN_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Wait for ECS to deploy this tested commit
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time, urllib.request
+          sha = os.environ['EXPECTED_SHA']
+          for attempt in range(90):
+              try:
+                  request = urllib.request.Request('https://idea-evol.cloud/readyz', headers={'Cache-Control': 'no-cache'})
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      data = json.load(response)
+                  if data.get('ok') and data.get('deploymentSha') == sha:
+                      print('Verified healthy Aliyun release:', sha)
+                      break
+              except Exception as error:
+                  print('Waiting for deployment:', type(error).__name__)
+              time.sleep(10)
+          else:
+              raise SystemExit('ECS did not publish this commit; inspect idea-evol-deploy.service on ECS.')
+          PY

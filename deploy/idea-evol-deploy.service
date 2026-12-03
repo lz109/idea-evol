@@ -1,0 +1,12 @@
+[Unit]
+Description=Deploy tested idea-evol main releases
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/idea-evol-deployer/pull-deploy.py
+TimeoutStartSec=1200
+UMask=0077
+Environment=GIT_TERMINAL_PROMPT=0

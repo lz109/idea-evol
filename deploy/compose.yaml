@@ -11,6 +11,7 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       TRUST_PROXY: "1"
+      DEPLOYMENT_SHA: ${DEPLOYMENT_SHA:-manual}
     volumes:
       - ./secrets:/run/secrets:ro
     expose:

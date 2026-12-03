@@ -12,3 +12,4 @@ deploy/secrets/*
 # Local dev / test harness
 .local/
 eval-reports/
+__pycache__/

@@ -70,7 +70,12 @@ export function createAppServer() {
         if (url.pathname === "/readyz") await databasePool().query("SELECT 1");
         response
           .writeHead(200, { "Content-Type": "application/json" })
-          .end('{"ok":true}');
+          .end(
+            JSON.stringify({
+              ok: true,
+              deploymentSha: process.env.DEPLOYMENT_SHA || null,
+            }),
+          );
         return;
       }
       const match = url.pathname.match(/^\/api\/([a-z-]+)$/);
