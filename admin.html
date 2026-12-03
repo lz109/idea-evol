@@ -3,59 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
     <title>课堂研究管理</title>
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/admin.css" />
   </head>
   <body>
-    <header><a href="/">Idea Workshop</a><span>研究管理</span></header>
-    <main>
-      <h1>课堂研究管理</h1>
-      <p>
-        现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。
-      </p>
-      <form id="auth">
-        <label for="secret">管理密钥</label
-        ><input
-          id="secret"
-          type="password"
-          required
-          autocomplete="off"
-        /><button>连接后台</button>
+    <header class="bar">
+      <div class="brand">
+        <a href="/">Idea Workshop</a>
+        <span>研究管理</span>
+      </div>
+      <button type="button" id="logout" class="ghost" hidden>退出</button>
+    </header>
+
+    <main id="login-view" class="login">
+      <form id="auth" class="card login-card">
+        <h1>课堂研究管理</h1>
+        <p class="muted">
+          现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。
+        </p>
+        <label for="secret">管理密钥</label>
+        <input id="secret" type="password" required autocomplete="off" />
+        <button>连接后台</button>
       </form>
-      <section id="dashboard" hidden>
-        <h2>阶段进度</h2>
-        <button id="refresh" class="secondary">刷新</button>
-        <div id="progress" class="table-wrap"></div>
-        <h2>课堂入口</h2>
-        <p>
-          <a href="/tell" target="_blank" rel="noopener">Tell 组：/tell</a> ·
-          <a href="/ask" target="_blank" rel="noopener">Ask 组：/ask</a>
-        </p>
-        <p>
-          无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的
-          CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。
-        </p>
-        <h2>主持人记录</h2>
-        <form id="note">
-          <label for="note-session">课次编号</label
-          ><input id="note-session" required /><label for="note-text"
-            >口头宣布的阶段或异常说明</label
-          ><textarea id="note-text" required></textarea
-          ><button>记录服务器时间</button>
-        </form>
-        <h2>研究导出</h2>
-        <p>
-          研究包含全文及原始 UTC
-          时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。
-        </p>
-        <label
-          ><input type="checkbox" id="practice" style="width: auto" />
-          导出演练数据（与正式研究分开）</label
-        ><button id="research">下载研究 JSON</button
-        ><button id="blind" class="secondary">下载盲评文本与配对密钥</button>
-      </section>
-      <p id="status" role="status"></p>
     </main>
+
+    <main id="dashboard" class="dash" hidden>
+      <section class="card">
+        <div class="card-head">
+          <h2>阶段进度</h2>
+          <div class="head-tools">
+            <span id="updated" class="muted small"></span>
+            <button type="button" id="refresh" class="ghost">刷新</button>
+          </div>
+        </div>
+        <p class="muted small">
+          点击姓名展开原始 UTC 时间。时间按本机时区显示。
+        </p>
+        <div id="progress" class="table-wrap"></div>
+      </section>
+
+      <div class="grid2">
+        <section class="card">
+          <h2>课堂入口</h2>
+          <p class="links">
+            <a href="/tell" target="_blank" rel="noopener">Tell 组：/tell</a>
+            <a href="/ask" target="_blank" rel="noopener">Ask 组：/ask</a>
+          </p>
+          <p class="muted small">
+            无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的
+            CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。
+          </p>
+
+          <h2 class="gap">主持人记录</h2>
+          <form id="note" class="stack">
+            <label for="note-session">课次编号</label>
+            <input id="note-session" required autocomplete="off" />
+            <label for="note-text">口头宣布的阶段或异常说明</label>
+            <textarea id="note-text" required rows="3"></textarea>
+            <button>记录服务器时间</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>研究导出</h2>
+          <p class="muted small">
+            研究包含全文及原始 UTC
+            时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。
+          </p>
+          <label class="check">
+            <input type="checkbox" id="practice" />
+            导出演练数据（与正式研究分开）
+          </label>
+          <div class="buttons">
+            <button type="button" id="research">下载研究 JSON</button>
+            <button type="button" id="blind" class="ghost">
+              下载盲评文本与配对密钥
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <p id="status" class="toast" role="status" hidden></p>
     <script type="module" src="/admin.js"></script>
   </body>
 </html>

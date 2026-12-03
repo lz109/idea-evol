@@ -11,6 +11,7 @@ const staticFiles = new Map([
   ["/", ["index.html", "text/html"]],
   ["/index.html", ["index.html", "text/html"]],
   ["/admin.html", ["admin.html", "text/html"]],
+  ["/admin.css", ["admin.css", "text/css"]],
   ["/styles.css", ["styles.css", "text/css"]],
   ["/app.js", ["app.js", "text/javascript"]],
   ["/admin.js", ["admin.js", "text/javascript"]],
