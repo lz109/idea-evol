@@ -18,10 +18,20 @@ const staticFiles = new Map([
   [
     "/vendor/azure-speech-sdk.js",
     ["vendor/azure-speech-sdk.js", "text/javascript"],
-  ],  ["/fonts/dm-sans-latin.woff2", ["fonts/dm-sans-latin.woff2", "font/woff2"]],
-  ["/fonts/dm-sans-latin-ext.woff2", ["fonts/dm-sans-latin-ext.woff2", "font/woff2"]],
-  ["/fonts/dm-mono-400-latin.woff2", ["fonts/dm-mono-400-latin.woff2", "font/woff2"]],
-  ["/fonts/dm-mono-500-latin.woff2", ["fonts/dm-mono-500-latin.woff2", "font/woff2"]],
+  ],
+  ["/fonts/dm-sans-latin.woff2", ["fonts/dm-sans-latin.woff2", "font/woff2"]],
+  [
+    "/fonts/dm-sans-latin-ext.woff2",
+    ["fonts/dm-sans-latin-ext.woff2", "font/woff2"],
+  ],
+  [
+    "/fonts/dm-mono-400-latin.woff2",
+    ["fonts/dm-mono-400-latin.woff2", "font/woff2"],
+  ],
+  [
+    "/fonts/dm-mono-500-latin.woff2",
+    ["fonts/dm-mono-500-latin.woff2", "font/woff2"],
+  ],
 ]);
 const routes = new Set(["classroom"]);
 const bodyLimit = 64 * 1024;
