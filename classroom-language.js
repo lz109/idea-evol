@@ -1,5 +1,25 @@
 // Interface labels only. Participant writing and model responses remain verbatim.
 const chinese = {
+  "Post-class survey": "课后问卷",
+  "Please complete the post-class survey to finish this activity. Open it using the button below, or scan the QR code with your phone.": "请继续完成课后问卷。你可以点击下方按钮直接填写，或用手机扫描二维码。",
+  "Open post-class survey": "填写课后问卷",
+  "Post-class survey QR code": "课后问卷二维码",
+  "Please use the same school email address you entered on this website so we can match your responses.": "填写问卷时，请使用与本网站一致的学校邮箱，便于对应你的课堂记录。",
+
+  "Example ideas for inspiration": "商业提案案例参考",
+  "These are examples, not standard answers. You may use or adapt one, but we encourage you to come up with your own proposal based on your interests and experiences. A simple, unfinished idea is enough.": "以下仅为启发思路的案例，不是标准答案。你可以使用或改编其中一个案例，但我们更鼓励你根据自己的兴趣与经历，提出属于自己的商业提案。一个简单、尚未完善的想法就可以。",
+  "View 10 example ideas": "查看 10 个简单案例",
+  "I want to create an AI pet that brings a pet who has passed away back as a digital companion on its owner’s phone.": "我想做一个 AI 宠物，让去世的宠物以数字形象“回来”，陪伴手机前的主人。",
+  "I want to open a late-night food delivery service for students studying on campus.": "我想做一个校园夜宵配送服务，给晚上还在学习的学生送吃的。",
+  "I want to create a platform where students can buy and sell used items when they move out.": "我想做一个校园二手交易平台，让搬宿舍的学生买卖闲置物品。",
+  "I want to make an app that helps people find someone nearby to exercise with.": "我想做一个找运动搭子的 App，让人找到附近一起运动的人。",
+  "I want to create an AI wardrobe that suggests outfits from clothes people already own.": "我想做一个 AI 衣橱，用大家已有的衣服推荐每天的穿搭。",
+  "I want to offer plant care for people who are away from home.": "我想做一个植物照料服务，帮出差或旅行的人照顾家里的植物。",
+  "I want to create a service that helps older adults learn to use their smartphones.": "我想做一个教老年人使用智能手机的服务。",
+  "I want to open a quiet space where people can take a short nap during the day.": "我想开一个安静的午休空间，让白天需要休息的人小睡一会儿。",
+  "I want to make an app that helps people decide what to cook with ingredients left in their fridge.": "我想做一个 App，根据冰箱里剩下的食材推荐可以做的饭。",
+  "I want to create a service that turns people’s photos and stories into a personal memory book.": "我想做一个定制回忆册服务，把人们的照片和故事整理成一本书。",
+
   "Your task is to create a business proposal PPT. Use this conversation to develop your idea and organize your slides.": "接下来，请制作一份商业提案 PPT。你可以在这里与 AI 自由交流，完善想法并整理演示内容。",
   "PPT requirements": "PPT 要求",
   "Aim for about 10 slides. Explain your idea clearly so someone unfamiliar with it can understand the problem, your proposal, and what you plan to do next.": "建议制作约 10 页，让不了解你想法的人也能看懂：你关注什么问题、提出什么方案，以及接下来准备如何推进。",
@@ -39,11 +59,11 @@ const chinese = {
   "Please open the classroom link provided by your facilitator.":
     "请打开主持人发给你的课堂链接。",
   "Before we begin.": "开始之前",
-  "Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.":
-    "请填写与问卷中完全一致的姓名，以便将课堂实验记录与问卷对应。",
-  "Your name": "你的姓名",
-  "Your name is stored for research matching and is not included in the AI conversation.":
-    "姓名仅用于研究数据配对，不会自动加入 AI 对话。",
+  "Please enter your school email address. Use the same email in the questionnaire so we can match your classroom activity with your responses.":
+    "请填写与问卷中完全一致的学校邮箱，以便将课堂实验记录与问卷对应。",
+  "Your school email": "你的学校邮箱",
+  "Your school email is stored for research matching and is not included in the AI conversation.":
+    "学校邮箱仅用于研究数据配对，不会自动加入 AI 对话。",
   "Continue to your idea": "开始填写想法",
   "Please follow your facilitator’s instructions before continuing.":
     "请按照主持人的指示继续。",
@@ -101,20 +121,20 @@ const chinese = {
     "草稿尚未保存，请保留此页面并检查网络连接。",
   "Waiting for the AI response…": "正在等待 AI 回复…",
   "Saving…": "正在保存…",
-  "A new classroom session is ready. Please enter your name to begin.":
-    "新的课堂实验已准备好，请填写姓名开始。",
+  "A new classroom session is ready. Please enter your school email to begin.":
+    "新的课堂实验已准备好，请填写学校邮箱开始。",
   "Unable to connect. Please retry.": "无法连接，请重试。",
   "The service is temporarily unavailable.": "服务暂时不可用，请稍后重试。",
   "Another request is running. Please wait and retry.":
     "上一请求仍在处理中，请稍候重试。",
-  "Enter your name.": "请填写姓名。",
-  "Enter a name between 1 and 100 characters.":
-    "请填写 1 至 100 个字符的姓名。",
+  "Enter your school email address.": "请填写学校邮箱。",
+  "Enter a valid school email address.":
+    "请填写有效的学校邮箱地址。",
   "Enter between 1 and 12000 characters.": "请输入 1 至 12000 个字符。",
-  "Enter your name before starting": "请先填写姓名。",
+  "Enter your school email before starting": "请先填写学校邮箱。",
   "This action is not available in this stage": "当前阶段不能执行此操作。",
-  "Your name has already been saved. Contact your facilitator to correct it.":
-    "姓名已保存，如需更正请联系主持人。",
+  "Your school email has already been saved. Contact your facilitator to correct it.":
+    "学校邮箱已保存，如需更正请联系主持人。",
   "Invalid access link": "访问链接无效。",
   "Stage changed": "实验阶段已变化，请刷新页面。",
   "Draft too long": "草稿超出长度限制。",

@@ -322,7 +322,7 @@ async function conversation(persona, condition) {
     const joined = await call(token, {
       action: "join",
       entry: condition === "tell" ? "solution" : "formulation",
-      name: `Eval ${persona.id}`,
+      name: `eval-${persona.id}@student.example.edu`,
     });
     if (joined.status !== 200) throw new Stop(`join: ${joined.data.message}`);
     let s = await act("v0", { text: persona.v0.text });

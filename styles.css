@@ -1157,3 +1157,18 @@ main[data-layout="chat"]:has(.with-proposal) { max-width: 1680px; }
  .with-proposal { grid-template-columns: minmax(0,1fr); }
  .with-proposal > .proposal-tools { grid-column: 1; position: static; max-height: none; }
 }
+
+.idea-examples { margin: 20px 0 24px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.idea-examples h2 { margin: 0 0 8px; font-size: 17px; }
+.idea-examples p { margin: 0 0 12px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.idea-examples summary { cursor: pointer; color: var(--primary); font-weight: 600; }
+.idea-examples ol { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 32px; row-gap: 12px; padding-left: 24px; margin-bottom: 0; }
+.idea-examples li { padding-left: 3px; font-size: 14px; line-height: 1.7; }
+@media (max-width: 640px) { .idea-examples ol { grid-template-columns: 1fr; } }
+
+.post-class-survey { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); }
+.post-class-survey h2 { font-size: 22px; margin: 0 0 12px; }
+.post-class-survey p { line-height: 1.7; }
+.survey-button { display: inline-block; margin: 8px 0 20px; padding: 14px 24px; border-radius: var(--btn); background: var(--primary); color: white; font-weight: 600; text-decoration: none; }
+.survey-button:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+.survey-qr { display: block; box-sizing: content-box; width: 220px; height: 220px; max-width: calc(100% - 64px); object-fit: contain; padding: 32px; margin: 0 auto 16px; background: white; border: 1px solid var(--line); border-radius: 12px; }

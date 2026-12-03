@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {systemPrompt, TELL_RULES, ASK_RULES, SHARED_RULES, FREE_RULES, interventionReply, freeReply} from '../api/_classroom-ai.js';
 import {startIntervention,interventionPhase,freeHistory,localTestControlsEnabled} from '../api/_intervention.js';
-import {initialState,publicState} from '../api/classroom.js';
+import {initialState,publicState,participantEmail} from '../api/classroom.js';
 import {renderPptx,validatePptx,validateOutline} from '../api/_ppt.js';
 test('skip control requires explicit development flag and is always disabled in production',()=>{
  assert.equal(localTestControlsEnabled({}),false);
@@ -30,4 +30,10 @@ test('API uses Chinese orientation then common free instructions',async()=>{
 test('10-slide editable PPT validates; rejects arbitrary files and malformed outlines',async()=>{
  const outline={slides:Array.from({length:10},(_,i)=>({title:'标题'+i,bullets:['待验证信息']}))};
  const data=await renderPptx(outline);assert.equal(await validatePptx(data),10);await assert.rejects(validatePptx(Buffer.from('not ppt')));assert.throws(()=>validateOutline({slides:[]}));
+});
+
+test('school email accepts university domains and rejects names or malformed addresses',()=>{
+ assert.equal(participantEmail('  abc@student.hku.hk  '),'abc@student.hku.hk');
+ assert.equal(participantEmail('abc@university.edu.cn'),'abc@university.edu.cn');
+ for(const value of ['张三','abc@','a b@school.edu','a@school..edu','a@school.edu\nX',null]) assert.throws(()=>participantEmail(value));
 });

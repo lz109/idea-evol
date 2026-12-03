@@ -5,6 +5,7 @@ import { closeDatabase, databasePool } from "../api/_database.js";
 import { assertConfigured } from "../api/_lib.js";
 
 const staticFiles = new Map([
+  ["/assets/post-class-survey-qr.png", ["assets/post-class-survey-qr.png", "image/png"]],
   ["/classroom-language.js", ["classroom-language.js", "text/javascript"]],
   ["/solution", ["index.html", "text/html"]],
   ["/formulation", ["index.html", "text/html"]],

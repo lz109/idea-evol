@@ -20,7 +20,7 @@ const TEXT = {
     logout: "退出登录",
     loginEyebrow: "主持人后台",
     loginHelp:
-      "现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。",
+      "现场随机分组后，向两组分别发放入口。学生填写学校邮箱后自动建立研究记录。",
     secret: "管理密钥",
     connect: "连接后台",
     progress: "阶段进度",
@@ -29,14 +29,14 @@ const TEXT = {
     tellGroup: "问题解决组",
     askGroup: "问题建构组",
     linksHelp:
-      "无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的 CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。",
+      "无需导入名单。请在外部问卷使用相同学校邮箱，并尽量同时收集参与者编号。每次正式上课前设置新的 CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。",
     notes: "主持人记录",
     noteSession: "课次编号",
     noteText: "口头宣布的阶段或异常说明",
     noteSave: "记录服务器时间",
     exports: "研究导出",
     exportHelp:
-      "研究包含全文及原始 UTC 时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。",
+      "研究包含全文及原始 UTC 时间，仅供授权研究人员。学校邮箱对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。",
     practice: "导出演练数据（与正式研究分开）",
     researchBtn: "下载研究 JSON",
     blindBtn: "下载盲评文本与配对密钥",
@@ -58,7 +58,7 @@ const TEXT = {
     liveBadge: "正式",
     unnamed: "未填写",
     inProgress: "进行中",
-    empty: "暂无参与者。学生打开 /solution 或 /formulation 并填写姓名后会出现在这里。",
+    empty: "暂无参与者。学生打开 /solution 或 /formulation 并填写学校邮箱后会出现在这里。",
     dStage: "阶段",
     dEntered: "进入时间",
     dSpent: "停留",
@@ -70,7 +70,7 @@ const TEXT = {
     date: (m, d) => `${m}月${d}日`,
     unit: { s: "秒", m: "分", h: "小时", sep: "" },
     stage: {
-      name: "填写姓名",
+      name: "填写学校邮箱",
       v0: "V0 初稿",
       intervention: "AI 反馈",
       v1: "V1 修改",
@@ -88,7 +88,7 @@ const TEXT = {
     logout: "Log out",
     loginEyebrow: "Facilitator console",
     loginHelp:
-      "After random assignment in class, give each group its own entry link. A research record is created as soon as a student enters their name.",
+      "After random assignment in class, give each group its own entry link. A research record is created as soon as a student enters their school email.",
     secret: "Admin key",
     connect: "Connect",
     progress: "Stage progress",
@@ -97,14 +97,14 @@ const TEXT = {
     tellGroup: "Problem Solving",
     askGroup: "Problem Formulation",
     linksHelp:
-      "No roster import needed. Use the same names in the external survey and collect participant codes where possible. Before each real class, set a new CLASSROOM_SESSION_ID and restart the server so sessions don't mix.",
+      "No roster import needed. Use the same school email addresses in the external survey and collect participant codes where possible. Before each real class, set a new CLASSROOM_SESSION_ID and restart the server so sessions don't mix.",
     notes: "Facilitator notes",
     noteSession: "Session ID",
     noteText: "Announced stage or incident",
     noteSave: "Save with server time",
     exports: "Research export",
     exportHelp:
-      "The research export contains full texts and raw UTC times and is for authorised researchers only. It includes the name mapping. The blind packet and its pairing key download as separate files; give reviewers only the blind texts.",
+      "The research export contains full texts and raw UTC times and is for authorised researchers only. It includes the email mapping (with names for historical records). The blind packet and its pairing key download as separate files; give reviewers only the blind texts.",
     practice: "Export practice data (kept separate from research)",
     researchBtn: "Download research JSON",
     blindBtn: "Download blind texts + pairing key",
@@ -124,10 +124,10 @@ const TEXT = {
     people: (n) => `${n} ${n === 1 ? "person" : "people"}`,
     practiceBadge: "Practice",
     liveBadge: "Live",
-    unnamed: "(no name)",
+    unnamed: "(not entered)",
     inProgress: "In progress",
     empty:
-      "No participants yet. Students appear here after they open /solution or /formulation and enter their name.",
+      "No participants yet. Students appear here after they open /solution or /formulation and enter their school email.",
     dStage: "Stage",
     dEntered: "Entered",
     dSpent: "Time spent",
@@ -140,7 +140,7 @@ const TEXT = {
       `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`,
     unit: { s: "s", m: "m", h: "h", sep: " " },
     stage: {
-      name: "Entering name",
+      name: "Entering email",
       v0: "V0 draft",
       intervention: "AI feedback",
       v1: "V1 revision",
@@ -319,7 +319,7 @@ function row(p) {
     p.mode === "mock"
       ? `<span class="badge practice" title="${esc(p.mode)}">${esc(t("practiceBadge"))}</span>`
       : `<span class="badge live" title="${esc(p.mode)}">${esc(t("liveBadge"))}</span>`;
-  const main = `<tr class="row${open ? " open" : ""}${p.stage === "complete" ? " complete" : ""}"><td class="who"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true"></span><span class="name">${p.name ? esc(p.name) : `<em class="muted">${esc(t("unnamed"))}</em>`}</span></button><span class="code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</span></td><td class="mode">${mode}</td><td class="progress">${track(p)}<span class="stage-name">${esc(stageLabel(p.stage))}</span></td><td class="since">${since ? `<span>${esc(localTime(since))}</span>` : `<span class="muted">–</span>`}</td><td class="total">${p.elapsedSeconds == null ? `<span class="muted">${esc(t("inProgress"))}</span>` : `<strong>${esc(duration(p.elapsedSeconds))}</strong>`}</td></tr>`;
+  const main = `<tr class="row${open ? " open" : ""}${p.stage === "complete" ? " complete" : ""}"><td class="who"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true"></span><span class="name">${(p.email || p.name) ? esc(p.email || p.name) : `<em class="muted">${esc(t("unnamed"))}</em>`}</span></button><span class="code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</span></td><td class="mode">${mode}</td><td class="progress">${track(p)}<span class="stage-name">${esc(stageLabel(p.stage))}</span></td><td class="since">${since ? `<span>${esc(localTime(since))}</span>` : `<span class="muted">–</span>`}</td><td class="total">${p.elapsedSeconds == null ? `<span class="muted">${esc(t("inProgress"))}</span>` : `<strong>${esc(duration(p.elapsedSeconds))}</strong>`}</td></tr>`;
   return open
     ? main + `<tr class="detail"><td colspan="5">${detail(p)}</td></tr>`
     : main;

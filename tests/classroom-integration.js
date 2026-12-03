@@ -14,7 +14,8 @@ async function setClock(token,closing,end){await db.query(`UPDATE classroom.part
 try{
  for(const entry of ['solution','formulation']){
   const token=randomBytes(32).toString('base64url');tokens.push(token);const act=(action,extra={},status=200)=>call(token,{id:randomUUID(),action,...extra},'/api/classroom',status);
-  await call(token,{action:'join',entry,name:'Local test'});
+  await call(token,{action:'join',entry,name:'not-an-email'},'/api/classroom',400);
+  await call(token,{action:'join',entry,name:'test@student.example.edu'});
   let s=await act('v0',{text:'楼宇收垃圾机器人'});assert.equal(s.stage,'intervention');assert.equal(s.askMode,true);const clock=s.intervention;
   s=await call(token);assert.deepEqual(s.intervention,clock);
   await act('begin-v1',{},409);

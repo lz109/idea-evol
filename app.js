@@ -110,6 +110,9 @@ function syncDock() {
   );
 }
 // Chat window: header, conversation, and a dock (actions + composer) pinned to the bottom.
+function ideaExamples() {
+  return `<section class="idea-examples" aria-labelledby="idea-examples-title"><h2 id="idea-examples-title">Example ideas for inspiration</h2><p>These are examples, not standard answers. You may use or adapt one, but we encourage you to come up with your own proposal based on your interests and experiences. A simple, unfinished idea is enough.</p><details><summary>View 10 example ideas</summary><ol><li>I want to create an AI pet that brings a pet who has passed away back as a digital companion on its owner’s phone.</li><li>I want to open a late-night food delivery service for students studying on campus.</li><li>I want to create a platform where students can buy and sell used items when they move out.</li><li>I want to make an app that helps people find someone nearby to exercise with.</li><li>I want to create an AI wardrobe that suggests outfits from clothes people already own.</li><li>I want to offer plant care for people who are away from home.</li><li>I want to create a service that helps older adults learn to use their smartphones.</li><li>I want to open a quiet space where people can take a short nap during the day.</li><li>I want to make an app that helps people decide what to cook with ingredients left in their fridge.</li><li>I want to create a service that turns people’s photos and stories into a personal memory book.</li></ol></details></section>`;
+}
 function pptBrief() {
   return `<section class="ppt-brief" aria-labelledby="ppt-task-title">
     <h2 id="ppt-task-title">PPT requirements</h2>
@@ -163,7 +166,7 @@ function render() {
       return;
     }
     frame(
-      `<form id="entry" class="card center-card"><div class="eyebrow">IDEA WORKSHOP</div><h1>Before we begin.</h1><p class="lead">Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.</p><label for="participant-name">Your name</label><input id="participant-name" name="name" autocomplete="name" maxlength="100" required><p class="hint">Your name is stored for research matching and is not included in the AI conversation.</p><button class="block">Continue to your idea</button></form>`,
+      `<form id="entry" class="card center-card"><div class="eyebrow">IDEA WORKSHOP</div><h1>Before we begin.</h1><p class="lead">Please enter your school email address. Use the same email in the questionnaire so we can match your classroom activity with your responses.</p><label for="participant-name">Your school email</label><input id="participant-name" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required><p class="hint">Your school email is stored for research matching and is not included in the AI conversation.</p><button class="block">Continue to your idea</button></form>`,
       "center",
     );
     document.querySelector("#entry").onsubmit = async (e) => {
@@ -213,7 +216,7 @@ function render() {
           ? "Describe your idea as it stands now, in your own words. You may keep, change, or ignore anything the AI said."
           : "Describe your idea as it stands now, in your own words.";
     frame(
-      `<section class="editor"><div class="editor-head"><div><h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p></div>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">${icon.history}<span>View previous AI conversation</span></button>` : ""}</div>${stage !== "v0" ? `<section id="writing-reference" class="reference" hidden aria-labelledby="reference-title"><div class="reference-head"><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p></div><div class="conversation">${(state.referenceMessages || []).map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button></section>` : ""}<form id="write"><div class="field"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><div class="field-foot"><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p><span class="counter"></span></div></div><div class="form-actions">${hint}<button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></div></form></section>`,
+      `<section class="editor"><div class="editor-head"><div><h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p></div>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">${icon.history}<span>View previous AI conversation</span></button>` : ""}</div>${stage !== "v0" ? `<section id="writing-reference" class="reference" hidden aria-labelledby="reference-title"><div class="reference-head"><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p></div><div class="conversation">${(state.referenceMessages || []).map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button></section>` : ""}${stage === "v0" ? ideaExamples() : ""}<form id="write"><div class="field"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><div class="field-foot"><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p><span class="counter"></span></div></div><div class="form-actions">${hint}<button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></div></form></section>`,
       "editor",
     );
     if (stage !== "v0") {
@@ -356,7 +359,7 @@ function render() {
     mountDeckTools();
   } else
     frame(
-      `<section class="card center-card complete"><div class="complete-mark" aria-hidden="true">${icon.check}</div><h1>Your classroom AI activity is complete.</h1><p class="lead">Your final version has been submitted.</p><p class="lead">Please follow your facilitator’s instructions to continue.</p>${chip(true)}</section>`,
+      `<section class="card center-card complete"><div class="complete-mark" aria-hidden="true">${icon.check}</div><h1>Your classroom AI activity is complete.</h1><p class="lead">Your final version has been submitted.</p><section class="post-class-survey" aria-labelledby="post-survey-title"><h2 id="post-survey-title">Post-class survey</h2><p>Please complete the post-class survey to finish this activity. Open it using the button below, or scan the QR code with your phone.</p><a class="survey-button" href="https://wj.qq.com/s2/28936382/39m2/" target="_blank" rel="noopener noreferrer">Open post-class survey</a><img class="survey-qr" src="/assets/post-class-survey-qr.png" alt="Post-class survey QR code" width="240" height="240"><p class="hint">Please use the same school email address you entered on this website so we can match your responses.</p></section>${chip(true)}</section>`,
       "center",
     );
   if (stage === "complete") { root.insertAdjacentHTML("beforeend", '<section class="card" id="deck-tools"></section>'); mountDeckTools(true); }
@@ -523,7 +526,7 @@ async function load() {
       sessionStorage.removeItem("workshop-token");
       sessionStorage.removeItem("workshop-pending-token");
       setStatus(
-        "A new classroom session is ready. Please enter your name to begin.",
+        "A new classroom session is ready. Please enter your school email to begin.",
         "info",
       );
       render();

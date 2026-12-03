@@ -155,7 +155,8 @@ async function admin(req) {
         participants: selected,
         identity_mapping: selected.map((r) => ({
           ...identity(r),
-          name: r.name,
+          name: r.state?.identityType === "school_email" ? null : r.name,
+          email: r.state?.identityType === "school_email" ? r.name : null,
         })),
         messages: selected.flatMap((r) =>
           (r.state?.messages || []).map((m, index) => ({
@@ -209,7 +210,8 @@ async function admin(req) {
       participants: rows.map((r) => ({
         session: r.session_id,
         code: r.code,
-        name: r.name,
+        name: r.state?.identityType === "school_email" ? null : r.name,
+        email: r.state?.identityType === "school_email" ? r.name : null,
         consent: r.consent,
         mode: r.config.provider,
         stage: r.consent ? r.state?.stage || "not_started" : "teaching_only",
@@ -296,18 +298,18 @@ async function admin(req) {
   }
 }
 
-function participantName(value) {
-  if (typeof value !== "string") fail("Enter your name.");
+export function participantEmail(value) {
+  if (typeof value !== "string") fail("Enter your school email address.");
   const name = value.normalize("NFC").trim();
-  if (!name || name.length > 100 || /[\u0000-\u001f\u007f]/u.test(name))
-    fail("Enter a name between 1 and 100 characters.");
+  if (name.length > 254 || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/u.test(name) || /[\u0000-\u001f\u007f]/u.test(name))
+    fail("Enter a valid school email address.");
   return name;
 }
 async function join(req) {
   const b = req.body || {};
   const condition = {solution: "tell", formulation: "ask"}[b.entry];
   if (!condition) fail("Invalid classroom link");
-  const name = participantName(b.name);
+  const name = participantEmail(b.name);
   const token = String(req.headers.authorization || "").replace(/^Bearer /, "");
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) fail("Invalid registration token");
   const session =
@@ -365,7 +367,8 @@ async function join(req) {
       );
     if (!row) {
       const state = initialState();
-      event(state, "name_submitted");
+      state.identityType = "school_email";
+      event(state, "email_submitted");
       row = (
         await client.query(
           "INSERT INTO classroom.participants(token_hash,session_id,code,condition,consent,name,state) VALUES($1,$2,$3,$4,true,$5,$6) RETURNING *",
@@ -449,12 +452,12 @@ async function student(req) {
         fail("This action is not available in this stage", 409);
     };
     if (!row.name && b.action !== "identify")
-      fail("Enter your name before starting", 409);
+      fail("Enter your school email before starting", 409);
     if (b.action === "identify") {
-      const name = participantName(b.name);
+      const name = participantEmail(b.name);
       if (row.name && row.name !== name)
         fail(
-          "Your name has already been saved. Contact your facilitator to correct it.",
+          "Your school email has already been saved. Contact your facilitator to correct it.",
           409,
         );
       if (!row.name) {
@@ -464,7 +467,8 @@ async function student(req) {
         );
         row.name = name;
         s.entered.v0 = now();
-        event(s, "name_submitted");
+        s.identityType = "school_email";
+        event(s, "email_submitted");
       }
     } else if (b.action === "event") {
       if (
