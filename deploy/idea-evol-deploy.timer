@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for tested idea-evol releases every two minutes
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=120s
+RandomizedDelaySec=10s
+Unit=idea-evol-deploy.service
+
+[Install]
+WantedBy=timers.target

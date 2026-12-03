@@ -8,3 +8,5 @@ deploy/deploy.env
 deploy/secrets/*
 
 .local-demo.json
+
+__pycache__/
