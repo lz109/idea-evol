@@ -9,7 +9,7 @@ COPY --chown=node:node database ./database
 COPY --chown=node:node supabase/migrations ./supabase/migrations
 COPY --chown=node:node vendor ./vendor
 COPY --chown=node:node fonts ./fonts
-COPY --chown=node:node index.html admin.html app.js admin.js i18n.js classroom-language.js styles.css ./
+COPY --chown=node:node index.html admin.html admin.css app.js admin.js i18n.js classroom-language.js styles.css ./
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 CMD node -e "fetch('http://127.0.0.1:3000/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
