@@ -34,32 +34,6 @@
   background: var(--paper);
   font-synthesis: none;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #111614;
-    --surface: #182019;
-    --surface-2: #1c241f;
-    --sunken: #141b17;
-    --line: #2a3530;
-    --line-strong: #34433c;
-    --ink: #e4ebe6;
-    --ink-2: #c3cfc8;
-    --muted: #8fa097;
-    --green: #7cc4a8;
-    --green-deep: #0f1512;
-    --green-soft: #1f3129;
-    --track: #2b3832;
-    --amber: #f0c66a;
-    --amber-soft: #3a3016;
-    --tell: #94bfe6;
-    --tell-soft: #1d2c3a;
-    --ask: #e8b46e;
-    --ask-soft: #392b16;
-    --red: #ff8a80;
-    --shadow: none;
-    color-scheme: dark;
-  }
-}
 * {
   box-sizing: border-box;
 }
@@ -128,14 +102,6 @@ button.primary {
 button.primary:hover {
   background: var(--green-deep);
 }
-@media (prefers-color-scheme: dark) {
-  button.primary {
-    color: #0f1512;
-  }
-  button.primary:hover {
-    background: #9bd6bf;
-  }
-}
 button.secondary {
   background: var(--surface);
   color: var(--ink);
@@ -201,6 +167,41 @@ label {
 }
 .topbar .eyebrow {
   color: rgb(241 244 239 / 0.7);
+}
+.topbar-tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  align-self: center;
+}
+.topbar-tools .link-btn {
+  margin-left: 0;
+}
+.lang {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+}
+.lang button {
+  min-height: 28px;
+  padding: 3px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(241 244 239 / 0.8);
+  font-size: 12.5px;
+}
+.lang button:hover {
+  color: #fff;
+}
+.lang button[aria-pressed="true"] {
+  background: #f1f4ef;
+  color: var(--green-deep);
+}
+.lang button:focus-visible {
+  outline-color: #f1f4ef;
 }
 
 /* Login */
@@ -456,7 +457,7 @@ tr.detail td {
 }
 .detail-body {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(220px, 1fr);
   gap: 16px 28px;
 }
 .timeline {
@@ -469,6 +470,7 @@ tr.detail td {
   padding: 5px 10px 5px 0;
   border-bottom: 1px dashed var(--line);
   text-align: left;
+  vertical-align: baseline;
   white-space: nowrap;
 }
 .timeline thead th {
@@ -480,8 +482,6 @@ tr.detail td {
   font-weight: 600;
 }
 .timeline td:last-child {
-  white-space: normal;
-  overflow-wrap: anywhere;
   color: var(--muted);
 }
 .facts {
@@ -666,6 +666,10 @@ tr.detail td {
   }
   .detail-body {
     grid-template-columns: 1fr;
+  }
+  .timeline td:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   tr.detail td {
     padding-left: 16px;

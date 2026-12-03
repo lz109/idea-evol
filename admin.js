@@ -1,6 +1,7 @@
 // The admin key lives in sessionStorage (this tab only) so a reload keeps you
 // signed in; it is never put in the URL. Everything rendered is escaped.
 const TOKEN_KEY = "idea-admin-token";
+const LANG_KEY = "idea-admin-lang";
 const TRACK = [
   "v0",
   "intervention",
@@ -10,18 +11,149 @@ const TRACK = [
   "v2",
   "complete",
 ];
-const STAGE_LABEL = {
-  name: "填写姓名",
-  v0: "V0 初稿",
-  intervention: "AI 反馈",
-  v1: "V1 修改",
-  "chat-ready": "准备对话",
-  chat: "AI 对话",
-  v2: "V2 定稿",
-  complete: "已完成",
-  not_started: "未开始",
-  teaching_only: "仅教学",
+
+// Admin-only strings. Self-contained: the student pages have their own.
+const TEXT = {
+  zh: {
+    title: "课堂研究管理",
+    console: "研究管理",
+    logout: "退出登录",
+    loginEyebrow: "主持人后台",
+    loginHelp:
+      "现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。",
+    secret: "管理密钥",
+    connect: "连接后台",
+    progress: "阶段进度",
+    refresh: "刷新",
+    links: "课堂入口",
+    tellGroup: "Tell 组",
+    askGroup: "Ask 组",
+    linksHelp:
+      "无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的 CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。",
+    notes: "主持人记录",
+    noteSession: "课次编号",
+    noteText: "口头宣布的阶段或异常说明",
+    noteSave: "记录服务器时间",
+    exports: "研究导出",
+    exportHelp:
+      "研究包含全文及原始 UTC 时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。",
+    practice: "导出演练数据（与正式研究分开）",
+    researchBtn: "下载研究 JSON",
+    blindBtn: "下载盲评文本与配对密钥",
+    working: "处理中…",
+    done: "已完成",
+    failed: "请求失败",
+    badKey: "管理密钥无效或已失效，请重新输入。",
+    updated: (t) => `更新于 ${t}`,
+    summary: (n, s) =>
+      `${n} 名参与者 · ${s} 个课次 · 点击一行查看各阶段时间与 UTC 原始值`,
+    colWho: "参与者",
+    colMode: "模式",
+    colStage: "阶段",
+    colSince: "进入当前阶段",
+    colTotal: "总用时",
+    session: "课次",
+    people: (n) => `${n} 人`,
+    practiceBadge: "演练",
+    liveBadge: "正式",
+    unnamed: "未填写",
+    inProgress: "进行中",
+    empty: "暂无参与者。学生打开 /tell 或 /ask 并填写姓名后会出现在这里。",
+    dStage: "阶段",
+    dEntered: "进入时间",
+    dSpent: "停留",
+    dRaw: "UTC 原始值",
+    dCode: "完整编号",
+    dSubmitted: "版本提交时间（UTC 原始值）",
+    dElapsed: "总经过秒数",
+    notDone: "未完成",
+    date: (m, d) => `${m}月${d}日`,
+    unit: { s: "秒", m: "分", h: "小时", sep: "" },
+    stage: {
+      name: "填写姓名",
+      v0: "V0 初稿",
+      intervention: "AI 反馈",
+      v1: "V1 修改",
+      "chat-ready": "准备对话",
+      chat: "AI 对话",
+      v2: "V2 定稿",
+      complete: "已完成",
+      not_started: "未开始",
+      teaching_only: "仅教学",
+    },
+  },
+  en: {
+    title: "Classroom research admin",
+    console: "Research admin",
+    logout: "Log out",
+    loginEyebrow: "Facilitator console",
+    loginHelp:
+      "After random assignment in class, give each group its own entry link. A research record is created as soon as a student enters their name.",
+    secret: "Admin key",
+    connect: "Connect",
+    progress: "Stage progress",
+    refresh: "Refresh",
+    links: "Classroom links",
+    tellGroup: "Tell group",
+    askGroup: "Ask group",
+    linksHelp:
+      "No roster import needed. Use the same names in the external survey and collect participant codes where possible. Before each real class, set a new CLASSROOM_SESSION_ID and restart the server so sessions don't mix.",
+    notes: "Facilitator notes",
+    noteSession: "Session ID",
+    noteText: "Announced stage or incident",
+    noteSave: "Save with server time",
+    exports: "Research export",
+    exportHelp:
+      "The research export contains full texts and raw UTC times and is for authorised researchers only. It includes the name mapping. The blind packet and its pairing key download as separate files; give reviewers only the blind texts.",
+    practice: "Export practice data (kept separate from research)",
+    researchBtn: "Download research JSON",
+    blindBtn: "Download blind texts + pairing key",
+    working: "Working…",
+    done: "Done",
+    failed: "Request failed",
+    badKey: "The admin key is invalid or expired. Please enter it again.",
+    updated: (t) => `Updated ${t}`,
+    summary: (n, s) =>
+      `${n} participant${n === 1 ? "" : "s"} · ${s} session${s === 1 ? "" : "s"} · click a row for stage times and raw UTC values`,
+    colWho: "Participant",
+    colMode: "Mode",
+    colStage: "Stage",
+    colSince: "Entered stage",
+    colTotal: "Total time",
+    session: "Session",
+    people: (n) => `${n} ${n === 1 ? "person" : "people"}`,
+    practiceBadge: "Practice",
+    liveBadge: "Live",
+    unnamed: "(no name)",
+    inProgress: "In progress",
+    empty:
+      "No participants yet. Students appear here after they open /tell or /ask and enter their name.",
+    dStage: "Stage",
+    dEntered: "Entered",
+    dSpent: "Time spent",
+    dRaw: "Raw UTC value",
+    dCode: "Full code",
+    dSubmitted: "Versions submitted (raw UTC)",
+    dElapsed: "Elapsed seconds",
+    notDone: "not complete",
+    date: (m, d) =>
+      `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`,
+    unit: { s: "s", m: "m", h: "h", sep: " " },
+    stage: {
+      name: "Entering name",
+      v0: "V0 draft",
+      intervention: "AI feedback",
+      v1: "V1 revision",
+      "chat-ready": "Chat ready",
+      chat: "AI chat",
+      v2: "V2 final",
+      complete: "Complete",
+      not_started: "Not started",
+      teaching_only: "Teaching only",
+    },
+  },
 };
+
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s ?? "").replace(
@@ -35,26 +167,27 @@ const $ = (id) => document.getElementById(id),
           "'": "&#39;",
         })[c],
     );
-const storage = {
-  get() {
-    try {
-      return sessionStorage.getItem(TOKEN_KEY) || "";
-    } catch {
-      return "";
-    }
-  },
-  set(value) {
-    try {
-      if (value) sessionStorage.setItem(TOKEN_KEY, value);
-      else sessionStorage.removeItem(TOKEN_KEY);
-    } catch {
-      /* storage unavailable: keep the key in memory only */
-    }
-  },
-};
-let secret = storage.get();
+function stored(area, key, value) {
+  try {
+    if (value === undefined) return window[area].getItem(key) || "";
+    if (value) window[area].setItem(key, value);
+    else window[area].removeItem(key);
+  } catch {
+    /* storage unavailable: keep values in memory only */
+  }
+  return "";
+}
+let lang = stored("localStorage", LANG_KEY) === "en" ? "en" : "zh";
+let secret = stored("sessionStorage", TOKEN_KEY);
 const expanded = new Set();
 let participants = [];
+let updatedAt = null;
+
+const t = (key, ...args) => {
+  const v = TEXT[lang][key];
+  return typeof v === "function" ? v(...args) : (v ?? key);
+};
+const stageLabel = (s) => TEXT[lang].stage[s] || s;
 
 class AuthError extends Error {}
 async function api(body, query = "") {
@@ -70,9 +203,8 @@ async function api(body, query = "") {
   try {
     d = await r.json();
   } catch {}
-  if (r.status === 401)
-    throw new AuthError("管理密钥无效或已失效，请重新输入。");
-  if (!r.ok) throw new Error(d.message || "请求失败");
+  if (r.status === 401) throw new AuthError(t("badKey"));
+  if (!r.ok) throw new Error(d.message || t("failed"));
   return d;
 }
 // Export files are written exactly as before: pretty-printed JSON of the response.
@@ -103,9 +235,9 @@ function toast(message, kind = "") {
 }
 async function run(fn) {
   try {
-    toast("处理中…", "busy");
+    toast(t("working"), "busy");
     await fn();
-    toast("已完成", "ok");
+    toast(t("done"), "ok");
   } catch (e) {
     if (e instanceof AuthError) logout(e.message);
     else toast(e.message, "error");
@@ -119,18 +251,18 @@ function localTime(iso) {
   const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
   return d.toDateString() === new Date().toDateString()
     ? time
-    : `${d.getMonth() + 1}月${d.getDate()}日 ${time}`;
+    : `${t("date", d.getMonth() + 1, d.getDate())} ${time}`;
 }
 function duration(seconds) {
   if (seconds == null || !Number.isFinite(seconds)) return "";
-  const s = Math.max(0, Math.round(seconds)),
+  const u = TEXT[lang].unit,
+    s = Math.max(0, Math.round(seconds)),
     m = Math.floor(s / 60),
     h = Math.floor(m / 60);
-  if (s < 60) return `${s}秒`;
-  if (m < 60) return `${m}分${pad(s % 60)}秒`;
-  return `${h}小时${pad(m % 60)}分`;
+  if (s < 60) return `${s}${u.s}`;
+  if (m < 60) return `${m}${u.m}${u.sep}${pad(s % 60)}${u.s}`;
+  return `${h}${u.h}${u.sep}${pad(m % 60)}${u.m}`;
 }
-const stageLabel = (s) => STAGE_LABEL[s] || s;
 // Stage entry times in time order, with the time spent before the next stage.
 function stageTimes(entered) {
   const list = Object.entries(entered || {})
@@ -176,7 +308,7 @@ function detail(p) {
     Object.entries(p.submitted || {})
       .map(([k, v]) => `<code>${esc(k)}: ${esc(v)}</code>`)
       .join("<br>") || "–";
-  return `<div class="detail-body"><table class="timeline"><thead><tr><th>阶段</th><th>进入时间</th><th>停留</th><th>UTC 原始值</th></tr></thead><tbody>${rows}</tbody></table><dl class="facts"><div><dt>完整编号</dt><dd><code>${esc(p.code)}</code></dd></div><div><dt>版本提交时间（UTC 原始值）</dt><dd>${submitted}</dd></div><div><dt>总经过秒数</dt><dd><code>${esc(p.elapsedSeconds ?? "未完成")}</code></dd></div></dl></div>`;
+  return `<div class="detail-body"><table class="timeline"><thead><tr><th>${esc(t("dStage"))}</th><th>${esc(t("dEntered"))}</th><th>${esc(t("dSpent"))}</th><th>${esc(t("dRaw"))}</th></tr></thead><tbody>${rows}</tbody></table><dl class="facts"><div><dt>${esc(t("dCode"))}</dt><dd><code>${esc(p.code)}</code></dd></div><div><dt>${esc(t("dSubmitted"))}</dt><dd>${submitted}</dd></div><div><dt>${esc(t("dElapsed"))}</dt><dd><code>${esc(p.elapsedSeconds ?? t("notDone"))}</code></dd></div></dl></div>`;
 }
 
 function row(p) {
@@ -185,15 +317,16 @@ function row(p) {
     since = p.entered?.[p.stage];
   const mode =
     p.mode === "mock"
-      ? `<span class="badge practice" title="${esc(p.mode)}">演练</span>`
-      : `<span class="badge live" title="${esc(p.mode)}">正式</span>`;
-  const main = `<tr class="row${open ? " open" : ""}${p.stage === "complete" ? " complete" : ""}"><td class="who"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true"></span><span class="name">${p.name ? esc(p.name) : `<em class="muted">未填写</em>`}</span></button><span class="code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</span></td><td class="mode">${mode}</td><td class="progress">${track(p)}<span class="stage-name">${esc(stageLabel(p.stage))}</span></td><td class="since">${since ? `<span>${esc(localTime(since))}</span>` : `<span class="muted">–</span>`}</td><td class="total">${p.elapsedSeconds == null ? `<span class="muted">进行中</span>` : `<strong>${esc(duration(p.elapsedSeconds))}</strong>`}</td></tr>`;
+      ? `<span class="badge practice" title="${esc(p.mode)}">${esc(t("practiceBadge"))}</span>`
+      : `<span class="badge live" title="${esc(p.mode)}">${esc(t("liveBadge"))}</span>`;
+  const main = `<tr class="row${open ? " open" : ""}${p.stage === "complete" ? " complete" : ""}"><td class="who"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true"></span><span class="name">${p.name ? esc(p.name) : `<em class="muted">${esc(t("unnamed"))}</em>`}</span></button><span class="code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</span></td><td class="mode">${mode}</td><td class="progress">${track(p)}<span class="stage-name">${esc(stageLabel(p.stage))}</span></td><td class="since">${since ? `<span>${esc(localTime(since))}</span>` : `<span class="muted">–</span>`}</td><td class="total">${p.elapsedSeconds == null ? `<span class="muted">${esc(t("inProgress"))}</span>` : `<strong>${esc(duration(p.elapsedSeconds))}</strong>`}</td></tr>`;
   return open
     ? main + `<tr class="detail"><td colspan="5">${detail(p)}</td></tr>`
     : main;
 }
 
 function render() {
+  if (!secret) return;
   const groups = new Map();
   for (const p of participants) {
     if (!groups.has(p.session)) groups.set(p.session, []);
@@ -202,24 +335,43 @@ function render() {
   const body = [...groups]
     .map(
       ([session, list]) =>
-        `<tbody><tr class="group"><th colspan="5" scope="colgroup"><span class="group-label">课次</span> <code>${esc(session)}</code><span class="count">${list.length} 人</span></th></tr>${list.map(row).join("")}</tbody>`,
+        `<tbody><tr class="group"><th colspan="5" scope="colgroup"><span class="group-label">${esc(t("session"))}</span> <code>${esc(session)}</code><span class="count">${esc(t("people", list.length))}</span></th></tr>${list.map(row).join("")}</tbody>`,
     )
     .join("");
   $("progress").innerHTML =
-    `<table class="people"><thead><tr><th>参与者</th><th>模式</th><th>阶段</th><th>进入当前阶段</th><th class="total">总用时</th></tr></thead>${
+    `<table class="people"><thead><tr><th>${esc(t("colWho"))}</th><th>${esc(t("colMode"))}</th><th>${esc(t("colStage"))}</th><th>${esc(t("colSince"))}</th><th class="total">${esc(t("colTotal"))}</th></tr></thead>${
       body ||
-      `<tbody><tr><td colspan="5" class="empty">暂无参与者。学生打开 /tell 或 /ask 并填写姓名后会出现在这里。</td></tr></tbody>`
+      `<tbody><tr><td colspan="5" class="empty">${esc(t("empty"))}</td></tr></tbody>`
     }</table>`;
   $("summary").textContent = participants.length
-    ? `${participants.length} 名参与者 · ${groups.size} 个课次 · 点击一行查看各阶段时间与 UTC 原始值`
+    ? t("summary", participants.length, groups.size)
+    : "";
+  $("updated").textContent = updatedAt
+    ? t("updated", localTime(updatedAt.toISOString()))
     : "";
 }
 async function refresh() {
   const d = await api();
   participants = d.participants || [];
+  updatedAt = new Date();
   render();
-  $("updated").textContent = `更新于 ${localTime(new Date().toISOString())}`;
 }
+
+function applyLanguage() {
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  document.title = t("title");
+  for (const el of document.querySelectorAll("[data-i18n]"))
+    el.textContent = t(el.dataset.i18n);
+  for (const b of document.querySelectorAll("[data-lang]"))
+    b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
+  render();
+}
+for (const b of document.querySelectorAll("[data-lang]"))
+  b.onclick = () => {
+    lang = b.dataset.lang === "en" ? "en" : "zh";
+    stored("localStorage", LANG_KEY, lang);
+    applyLanguage();
+  };
 
 function showDashboard(on) {
   $("dashboard").hidden = !on;
@@ -228,8 +380,9 @@ function showDashboard(on) {
 }
 function logout(message = "") {
   secret = "";
-  storage.set("");
+  stored("sessionStorage", TOKEN_KEY, "");
   participants = [];
+  updatedAt = null;
   expanded.clear();
   $("progress").innerHTML = "";
   $("summary").textContent = "";
@@ -245,7 +398,7 @@ $("auth").onsubmit = (e) => {
   secret = $("secret").value;
   run(async () => {
     await refresh();
-    storage.set(secret);
+    stored("sessionStorage", TOKEN_KEY, secret);
     $("secret").value = "";
     showDashboard(true);
   });
@@ -296,6 +449,7 @@ $("blind").onclick = () =>
     download("private-blind-key.json", d.key);
   });
 
+applyLanguage();
 if (secret) {
   showDashboard(true);
   refresh().catch((e) =>

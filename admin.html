@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
     <meta name="robots" content="noindex" />
     <title>课堂研究管理</title>
     <link rel="stylesheet" href="/admin.css" />
@@ -10,22 +11,34 @@
   <body>
     <header class="topbar">
       <a class="brand" href="/">Idea Workshop</a>
-      <span class="eyebrow">研究管理</span>
-      <button type="button" id="logout" class="link-btn" hidden>
-        退出登录
-      </button>
+      <span class="eyebrow" data-i18n="console">研究管理</span>
+      <div class="topbar-tools">
+        <div class="lang" role="group" aria-label="Language / 语言">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button
+          type="button"
+          id="logout"
+          class="link-btn"
+          data-i18n="logout"
+          hidden
+        >
+          退出登录
+        </button>
+      </div>
     </header>
 
     <main id="login-view" class="login">
       <form id="auth" class="login-card">
-        <p class="eyebrow">主持人后台</p>
-        <h1>课堂研究管理</h1>
-        <p class="muted">
+        <p class="eyebrow" data-i18n="loginEyebrow">主持人后台</p>
+        <h1 data-i18n="title">课堂研究管理</h1>
+        <p class="muted" data-i18n="loginHelp">
           现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。
         </p>
-        <label for="secret">管理密钥</label>
+        <label for="secret" data-i18n="secret">管理密钥</label>
         <input id="secret" type="password" required autocomplete="off" />
-        <button class="primary">连接后台</button>
+        <button class="primary" data-i18n="connect">连接后台</button>
       </form>
     </main>
 
@@ -33,13 +46,14 @@
       <section class="main-col">
         <div class="page-head">
           <div>
-            <h1>阶段进度</h1>
+            <h1 data-i18n="progress">阶段进度</h1>
             <p id="summary" class="muted"></p>
           </div>
           <div class="head-tools">
             <span id="updated" class="muted small"></span>
             <button type="button" id="refresh" class="secondary">
-              <span aria-hidden="true">↻</span> 刷新
+              <span aria-hidden="true">↻</span>
+              <span data-i18n="refresh">刷新</span>
             </button>
           </div>
         </div>
@@ -48,48 +62,62 @@
 
       <aside class="side-col">
         <section class="panel">
-          <h2>课堂入口</h2>
+          <h2 data-i18n="links">课堂入口</h2>
           <div class="entry-links">
             <a href="/tell" target="_blank" rel="noopener" class="entry tell">
-              <span class="entry-name">Tell 组</span><code>/tell</code>
+              <span class="entry-name" data-i18n="tellGroup">Tell 组</span
+              ><code>/tell</code>
             </a>
             <a href="/ask" target="_blank" rel="noopener" class="entry ask">
-              <span class="entry-name">Ask 组</span><code>/ask</code>
+              <span class="entry-name" data-i18n="askGroup">Ask 组</span
+              ><code>/ask</code>
             </a>
           </div>
-          <p class="muted small">
+          <p class="muted small" data-i18n="linksHelp">
             无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的
             CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。
           </p>
         </section>
 
         <section class="panel">
-          <h2>主持人记录</h2>
+          <h2 data-i18n="notes">主持人记录</h2>
           <form id="note" class="form">
-            <label for="note-session">课次编号</label>
+            <label for="note-session" data-i18n="noteSession">课次编号</label>
             <input id="note-session" required autocomplete="off" />
-            <label for="note-text">口头宣布的阶段或异常说明</label>
+            <label for="note-text" data-i18n="noteText"
+              >口头宣布的阶段或异常说明</label
+            >
             <textarea id="note-text" required rows="3"></textarea>
-            <button class="primary">记录服务器时间</button>
+            <button class="primary" data-i18n="noteSave">记录服务器时间</button>
           </form>
         </section>
 
         <section class="panel">
-          <h2>研究导出</h2>
-          <p class="notice small">
+          <h2 data-i18n="exports">研究导出</h2>
+          <p class="notice small" data-i18n="exportHelp">
             研究包含全文及原始 UTC
             时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。
           </p>
           <label class="switch">
             <input type="checkbox" id="practice" />
             <span class="knob" aria-hidden="true"></span>
-            <span>导出演练数据（与正式研究分开）</span>
+            <span data-i18n="practice">导出演练数据（与正式研究分开）</span>
           </label>
           <div class="stack-buttons">
-            <button type="button" id="research" class="primary">
+            <button
+              type="button"
+              id="research"
+              class="primary"
+              data-i18n="researchBtn"
+            >
               下载研究 JSON
             </button>
-            <button type="button" id="blind" class="secondary">
+            <button
+              type="button"
+              id="blind"
+              class="secondary"
+              data-i18n="blindBtn"
+            >
               下载盲评文本与配对密钥
             </button>
           </div>
