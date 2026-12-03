@@ -107,6 +107,13 @@ const chinese = {
     "实验设置已更新，请联系主持人。",
   "Conversation message limit reached": "已达到本次对话的消息数量上限。",
   "Session request limit reached": "已达到本次实验的请求数量上限。",
+  PARTICIPANT: "参与者",
+  "Ctrl + Enter to send": "Ctrl + Enter 发送",
+  "⌘ + Enter to send": "⌘ + Enter 发送",
+  "AI unavailable. Retry the same message.":
+    "AI 暂时不可用，请重新发送同一条消息。",
+  "AI unavailable. Your V0 is saved; retry without editing.":
+    "AI 暂时不可用。最初的想法已保存，请直接重试，无需修改。",
 };
 export function translateLabel(text, language) {
   if (language !== "zh") return text;
@@ -152,6 +159,18 @@ if (typeof document !== "undefined") {
       );
       originals.set(node, { original, rendered });
       if (text !== rendered) node.nodeValue = rendered;
+    }
+    // Placeholders are interface text too (the field's own value is never touched).
+    for (const field of document.body.querySelectorAll("[placeholder]")) {
+      const text = field.getAttribute("placeholder");
+      const prior = originals.get(field);
+      const original =
+        prior && (text === prior.rendered || text === prior.original)
+          ? prior.original
+          : text;
+      const rendered = translateLabel(original, language);
+      originals.set(field, { original, rendered });
+      if (text !== rendered) field.setAttribute("placeholder", rendered);
     }
     observer.observe(document.body, {
       childList: true,
