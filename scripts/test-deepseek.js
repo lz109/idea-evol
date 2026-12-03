@@ -37,6 +37,7 @@ try {
         },
       ],
       config,
+      condition,
     );
     console.log(
       JSON.stringify({

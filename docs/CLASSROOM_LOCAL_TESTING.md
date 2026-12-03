@@ -90,3 +90,7 @@ V2：只显示保存和完成提示，不生成新反馈。
 V1 先独立保存，再生成反馈；生成失败停留 chat-ready，可重试。V1 文本不会被重写。反馈消息标记 v1-feedback，记录开始、完成、失败事件及供应商调用信息。重复成功请求不生成第二条反馈。
 
 本地课堂 ID 为 local-deepseek-20261203-v3，正式站点 ID 为 classroom-20261203-v3（已部署，并通过云端真实 DeepSeek 完整流程测试）。历史参与者数据保留；旧场次浏览器刷新后需要重新填写姓名进入新协议。
+
+## 2026-12-03：协议 v4（Tell/Ask 重写）与本地工具
+
+协议 `classroom-2026-12-03-v4` 取代上文的 Tell 模板与 Ask 逐题问卷：Tell 首轮为简短文字建议；Ask 改为真实对话，每次回答都会等待 AI 回应。下次上课必须使用新的 `CLASSROOM_SESSION_ID`。一键本地数据库（`npm run db:local`）、模拟 AI 和真实 DeepSeek 代理评测（`npm run eval:agent`）见 [LOCAL_DEV_AND_TESTING.md](LOCAL_DEV_AND_TESTING.md)。

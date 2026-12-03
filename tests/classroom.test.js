@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { firstValid, configuration } from "../api/_classroom-ai.js";
+import {
+  replyIssues,
+  configuration,
+  splitMove,
+  systemPrompt,
+} from "../api/_classroom-ai.js";
 import {
   publicState,
   initialState,
@@ -19,24 +24,59 @@ test("writing projection provides read-only history without exposing diagnostics
   assert.deepEqual(p.messages, []);
   assert.deepEqual(p.referenceMessages, s.messages);
 });
-test("first replies reject malformed output and production forbids mock", () => {
-  assert.throws(() => firstValid({ questions: ["One?"] }, "ask"));
-  firstValid({ questions: ["One?", "Two?", "Three?", "Four?"] }, "ask");
-  assert.throws(() =>
-    firstValid(
-      { questions: ["First? Second?", "Two?", "Three?", "Four?"] },
+test("reply checks catch templates, scores, interrogation and wrong language; production forbids mock", () => {
+  const en = "English",
+    zh = "Simplified Chinese";
+  assert.deepEqual(
+    replyIssues(
       "ask",
+      "You’ve just shifted the idea from tutoring to companionship. If it happened at night instead, what might change?",
+      en,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    replyIssues(
+      "ask",
+      "你刚把想法从辅导转向了陪伴。如果换到晚上进行，会有什么不同？",
+      zh,
+    ),
+    [],
+  );
+  assert.deepEqual(
+    replyIssues("ask", "Great idea! Who? Why? How?", en).sort(),
+    ["praise_opening", "too_many_questions"],
+  );
+  assert.ok(
+    replyIssues(
+      "ask",
+      "Consider:\n1. Who uses it\n2. Where it runs",
+      en,
+    ).includes("list"),
+  );
+  assert.ok(
+    replyIssues("tell", "Users: students\nNeed: cheaper food", en).includes(
+      "criteria_heading",
     ),
   );
-  assert.throws(() => firstValid({ formulation: {} }, "tell"));
+  assert.ok(
+    replyIssues("tell", "Overall I would give it 7/10.", en).includes("score"),
+  );
+  assert.ok(replyIssues("tell", "这个想法可以打8分。", zh).includes("score"));
+  assert.ok(
+    replyIssues("tell", "This is a reply in English.", zh).includes(
+      "wrong_language",
+    ),
+  );
+  assert.ok(replyIssues("tell", "word ".repeat(160), en).includes("too_long"));
   process.env.AI_MODE = "mock";
   process.env.NODE_ENV = "production";
   assert.throws(configuration);
   delete process.env.NODE_ENV;
 });
 
-test("DeepSeek adapter retries invalid output, keeps hidden diagnosis out of follow-up and never uses OpenAI", async () => {
-  const { firstReply, continueChat, THANKS } =
+test("DeepSeek adapter retries invalid output, keeps hidden diagnosis out of replies and never uses OpenAI", async () => {
+  const { firstReply, continueChat, THANKS, ASK_RULES } =
     await import("../api/_classroom-ai.js");
   const original = globalThis.fetch;
   const requests = [];
@@ -49,22 +89,16 @@ test("DeepSeek adapter retries invalid output, keeps hidden diagnosis out of fol
     assumptions: ["Need exists", "Users participate"],
     weakest: "market",
   };
-  const replies = [
-    diagnosis,
-    { questions: ["Invalid?"] },
-    {
-      questions: [
-        "Who uses it?",
-        "What need exists?",
-        "How does it work?",
-        "Which assumptions need testing?",
-      ],
-    },
-    { content: THANKS },
+  let json = [diagnosis];
+  const text = [
+    "Great! Who uses it? Why? How?",
+    "You started from crowded canteens. If the queue were the product rather than the problem, what could it become?",
+    THANKS,
   ];
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://api.deepseek.com/chat/completions");
-    requests.push(JSON.parse(options.body));
+    const body = JSON.parse(options.body);
+    requests.push(body);
     return {
       ok: true,
       json: async () => ({
@@ -75,9 +109,9 @@ test("DeepSeek adapter retries invalid output, keeps hidden diagnosis out of fol
           {
             finish_reason: "stop",
             message: {
-              content: requests.at(-1).response_format
-                ? JSON.stringify(replies.shift())
-                : replies.shift().content,
+              content: body.response_format
+                ? JSON.stringify(json.shift() ?? { broken: true })
+                : text.shift(),
             },
           },
         ],
@@ -85,19 +119,36 @@ test("DeepSeek adapter retries invalid output, keeps hidden diagnosis out of fol
     };
   };
   try {
-    const first = await firstReply("rough idea", "ask", config);
+    const first = await firstReply("crowded canteens", "ask", config);
     assert.equal(first.attempts.length, 3);
-    assert.equal(first.attempts[1].valid, false);
-    assert.equal(first.questions.length, 4);
+    assert.match(
+      first.attempts.find((a) => !a.valid).error,
+      /^invalid_reply:.*too_many_questions/,
+    );
+    assert.deepEqual(first.diagnostic, diagnosis);
+    assert.deepEqual(first.questions, []);
+    assert.match(first.content, /^You started from crowded canteens/);
+    const replyRequests = requests.filter((r) => !r.response_format);
+    assert.ok(replyRequests.every((r) => r.max_tokens <= 600));
+    assert.ok(replyRequests[0].messages[0].content.includes(ASK_RULES));
+    assert.ok(!JSON.stringify(replyRequests).includes("Need exists"));
     const history = [
-      { role: "user", content: "rough idea" },
+      { role: "user", content: "crowded canteens" },
       { role: "assistant", content: first.content },
       { role: "user", content: "Thanks" },
     ];
     const next = await continueChat(history, config);
     assert.equal(next.content, THANKS);
     assert.deepEqual(requests.at(-1).messages.slice(1), history);
-    assert.ok(!JSON.stringify(requests.at(-1)).includes("Need exists"));
+    // A failed hidden diagnostic does not block the student's reply.
+    json = [];
+    text.push(
+      "You mentioned canteens. What if it happened somewhere with no queue at all?",
+    );
+    const degraded = await firstReply("canteens again", "ask", config);
+    assert.equal(degraded.diagnosticFailed, true);
+    assert.equal(degraded.diagnostic, null);
+    assert.match(degraded.content, /no queue/);
   } finally {
     globalThis.fetch = original;
     delete process.env.DEEPSEEK_API_KEY;
@@ -127,15 +178,17 @@ test("active sessions add V1 once before a pending request, preserving original 
   );
 });
 
-test("V1 feedback and subsequent chat retain Tell/Ask conditions and latest idea", async () => {
-  const { revisionReply, continueChat } =
+test("V1 feedback and subsequent chat retain Tell/Ask rules, reply language and latest idea", async () => {
+  const { revisionReply, continueChat, TELL_RULES, ASK_RULES } =
     await import("../api/_classroom-ai.js");
   const oldFetch = globalThis.fetch;
   const oldKey = process.env.DEEPSEEK_API_KEY;
   process.env.DEEPSEEK_API_KEY = "test-not-sent";
   const requests = [];
   globalThis.fetch = async (_, options) => {
-    requests.push(JSON.parse(options.body));
+    const body = JSON.parse(options.body);
+    requests.push(body);
+    const zh = body.messages[0].content.includes("Write in Simplified Chinese");
     return {
       ok: true,
       json: async () => ({
@@ -143,7 +196,9 @@ test("V1 feedback and subsequent chat retain Tell/Ask conditions and latest idea
           {
             finish_reason: "stop",
             message: {
-              content: "Who is the user? What evidence supports their need?",
+              content: zh
+                ? "你把想法聚焦到了同伴辅导。如果改在线上进行，会有什么不同？"
+                : "You have focused the idea on peer tutoring. If it ran online instead, what might change?",
             },
           },
         ],
@@ -155,38 +210,137 @@ test("V1 feedback and subsequent chat retain Tell/Ask conditions and latest idea
       { role: "user", content: "Original idea" },
       {
         role: "user",
-        content: "Latest revised idea: peer tutoring",
+        content:
+          "My revised idea (V1). Use this as my latest idea for our conversation:\n\nPeer tutoring",
         phase: "v1-context",
       },
     ];
     const config = { provider: "deepseek", model: "test-model" };
     await revisionReply(history, "ask", config);
-    assert.match(
-      requests.at(-1).messages[0].content,
-      /multiple related questions/,
-    );
-    assert.match(requests.at(-1).messages[0].content, /Start now/);
+    const system = () => requests.at(-1).messages[0].content;
+    assert.ok(system().includes(ASK_RULES));
+    assert.match(system(), /Reply to V1 now/);
+    assert.match(system(), /Write in English/);
     assert.deepEqual(
       requests.at(-1).messages.slice(1),
       history.map(({ role, content }) => ({ role, content })),
     );
     await revisionReply(history, "tell", config);
-    assert.match(
-      requests.at(-1).messages[0].content,
-      /improvement suggestions/,
-    );
+    assert.ok(system().includes(TELL_RULES));
     await continueChat(
-      [...history, { role: "user", content: "First-year students" }],
+      [...history, { role: "user", content: "我想改成线上辅导" }],
       config,
       "ask",
     );
-    assert.match(requests.at(-1).messages[0].content, /not direct advice/);
-    assert.doesNotMatch(requests.at(-1).messages[0].content, /Start now/);
-    await continueChat(history, config, "tell");
-    assert.match(requests.at(-1).messages[0].content, /freely answer/);
+    assert.match(system(), /Write in Simplified Chinese/);
+    assert.match(system(), /Continue the conversation/);
+    assert.doesNotMatch(system(), /Reply to V1 now/);
+    // V1 written in Chinese decides the language even though the wrapper is English.
+    await revisionReply(
+      [
+        history[0],
+        {
+          ...history[1],
+          content: history[1].content.replace("Peer tutoring", "同伴辅导"),
+        },
+      ],
+      "tell",
+      config,
+    );
+    assert.match(system(), /Write in Simplified Chinese/);
+    for (const r of requests)
+      assert.doesNotMatch(
+        r.messages[0].content,
+        /users, need, solution, market and value|covering missing/,
+      );
   } finally {
     globalThis.fetch = oldFetch;
     if (oldKey === undefined) delete process.env.DEEPSEEK_API_KEY;
     else process.env.DEEPSEEK_API_KEY = oldKey;
+  }
+});
+
+test("Ask move tag is stripped, stored and used to vary the next move", () => {
+  assert.deepEqual(
+    splitMove("[move: change context]\nWhat if it ran at night?"),
+    {
+      content: "What if it ran at night?",
+      move: "change context",
+    },
+  );
+  assert.deepEqual(splitMove("No tag here?"), {
+    content: "No tag here?",
+    move: null,
+  });
+  assert.equal(splitMove("[move: invented]\nHi").move, null);
+  assert.deepEqual(splitMove("[change context]\n\nWhat if?"), {
+    content: "What if?",
+    move: "change context",
+  });
+  assert.equal(splitMove("[Note] keep this").content, "[Note] keep this");
+  assert.deepEqual(
+    splitMove("[Move: none – the student wants to stop]\nThanks."),
+    {
+      content: "Thanks.",
+      move: "none",
+    },
+  );
+  assert.equal(
+    splitMove("[move: loosen an assumption] What if?").move,
+    "loosen assumption",
+  );
+  assert.ok(
+    replyIssues("ask", "Where else? [move: combine ideas]", "English").includes(
+      "leaked_tag",
+    ),
+  );
+  assert.match(
+    systemPrompt("ask", "turn", "English", "change context"),
+    /previous turn used "change context"; choose a different move/,
+  );
+  assert.doesNotMatch(systemPrompt("tell", "turn", "English"), /\[move:/);
+});
+
+test("earlier Ask turns are sent to the model with their move tags", async () => {
+  const { askReply } = await import("../api/_classroom-ai.js");
+  const oldFetch = globalThis.fetch;
+  process.env.DEEPSEEK_API_KEY = "test-not-sent";
+  let sent;
+  globalThis.fetch = async (_, options) => {
+    sent = JSON.parse(options.body);
+    return {
+      ok: true,
+      json: async () => ({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content:
+                "[move: combine ideas]\nYou paired them. What else could join?",
+            },
+          },
+        ],
+      }),
+    };
+  };
+  try {
+    const r = await askReply(
+      [
+        { role: "user", content: "Idea" },
+        { role: "assistant", content: "Where else?", move: "change context" },
+        { role: "user", content: "At home" },
+      ],
+      { provider: "deepseek", model: "test-model" },
+    );
+    assert.equal(
+      sent.messages[2].content,
+      "[move: change context]\nWhere else?",
+    );
+    assert.equal(sent.messages[3].content, "At home");
+    assert.equal(r.move, "combine ideas");
+    assert.equal(r.content, "You paired them. What else could join?");
+  } finally {
+    globalThis.fetch = oldFetch;
+    delete process.env.DEEPSEEK_API_KEY;
   }
 });

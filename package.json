@@ -4,14 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check app.js && node --check admin.js && node --check api/classroom.js && node --check api/_classroom-ai.js && node --check scripts/init-classroom.js && node --check scripts/server.js && node --check classroom-language.js",
+    "check": "node --check app.js && node --check admin.js && node --check api/classroom.js && node --check api/_classroom-ai.js && node --check scripts/init-classroom.js && node --check scripts/server.js && node --check classroom-language.js && node --check api/_mock-ai.js && node --check scripts/local-db.js && node --check scripts/eval-agent.js",
     "dev": "node --env-file=.env.local scripts/dev-server.js",
     "start": "node scripts/server.js",
     "db:init": "node scripts/init-database.js",
     "test": "node --test tests/*.test.js",
-    "test:integration": "node tests/classroom-integration.js",
+    "test:integration": "node --env-file-if-exists=.env.local tests/classroom-integration.js",
     "db:classroom": "node scripts/init-classroom.js",
-    "test:deepseek": "node --env-file=.env.local scripts/test-deepseek.js"
+    "test:deepseek": "node --env-file=.env.local scripts/test-deepseek.js",
+    "db:local": "node scripts/local-db.js up",
+    "db:local:stop": "node scripts/local-db.js stop",
+    "db:local:reset": "node scripts/local-db.js reset",
+    "db:local:status": "node scripts/local-db.js status",
+    "eval:agent": "node scripts/eval-agent.js"
   },
   "dependencies": {
     "microsoft-cognitiveservices-speech-sdk": "^1.53.0",

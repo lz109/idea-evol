@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createAppServer } from "../scripts/server.js";
 import { databasePool, closeDatabase } from "../api/_database.js";
+import { FAIL_ONCE } from "../api/_mock-ai.js";
 const dbUrl = new URL(process.env.DATABASE_URL);
 assert.ok(
   ["localhost", "127.0.0.1"].includes(dbUrl.hostname) &&
@@ -10,6 +11,9 @@ assert.ok(
   "Local test database required",
 );
 process.env.AI_MODE = "mock";
+// Instant, failure-free mock replies; provider latency is covered by scripts/load-test.js.
+process.env.MOCK_AI_LATENCY_MS = "0";
+process.env.MOCK_AI_FAIL_RATE = "0";
 process.env.ADMIN_EXPORT_TOKEN = "local-test-admin-secret";
 const server = createAppServer().listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -73,20 +77,35 @@ try {
     assert.equal(s.messages.length, count);
     await act("v0", { text: "Overwrite" }, undefined, 409);
     if (participant_code !== "T") {
+      // Ask is a conversation: each answer gets an AI reply before the next turn.
+      assert.equal(s.currentQuestion, 0);
+      assert.equal(s.messages.at(-1).phase, "ask-reply");
       s = await act("answer", { question: 0, text: "Written answer" });
       assert.equal(s.currentQuestion, 1);
-      assert.equal(s.messages.at(-1).phase, "ask-question");
+      assert.equal(s.messages.at(-1).phase, "ask-reply");
+      assert.equal(s.messages.at(-1).role, "assistant");
       assert.equal(s.questions.length, 0);
       await act("answer", { question: 0, text: "duplicate" }, undefined, 400);
       await act("answer", { question: 3, text: "skip ahead" }, undefined, 400);
+      // An AI failure keeps the answer as the draft; sending it again succeeds.
+      const failing = `Second answer ${participant_code} ${FAIL_ONCE}`;
+      await act("answer", { question: 1, text: failing }, undefined, 503);
+      s = await call(token);
+      assert.equal(s.currentQuestion, 1);
+      assert.equal(s.drafts.answer_1, failing);
+      assert.equal(s.messages.at(-1).role, "assistant");
+      s = await act("answer", { question: 1, text: failing });
+      assert.equal(s.currentQuestion, 2);
+      assert.equal(s.drafts.answer_1, undefined);
+      assert.equal(
+        s.messages.filter((m) => m.phase === "ask-answer").length,
+        2,
+      );
       if (participant_code === "N") {
-        for (let q = 1; q < 4; q++)
+        for (let q = 2; q < 5; q++)
           s = await act("answer", { question: q, text: "Response " + q });
-        assert.equal(s.currentQuestion, -1);
-        assert.equal(
-          s.messages.at(-1).content,
-          "Thank you for sharing your responses.",
-        );
+        assert.equal(s.currentQuestion, 5);
+        assert.equal(s.answers.length, 5);
       }
     } else await act("answer", { question: 0, text: "x" }, undefined, 400);
     s = await act("begin-v1");
@@ -126,7 +145,7 @@ try {
     assert.ok(
       participant_code === "T"
         ? opening.includes("Make the target user")
-        : opening.includes("Who would benefit"),
+        : opening.includes("Your revised idea now centres"),
     );
     s = await act("begin-chat", {}, startId);
     assert.equal(s.messages.filter((m) => m.phase === "v1-feedback").length, 1);

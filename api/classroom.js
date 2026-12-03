@@ -12,7 +12,9 @@ import {
   firstReply,
   revisionReply,
   continueChat,
+  askReply,
   PROMPT_VERSION,
+  ASK_INTERACTION_VERSION,
 } from "./_classroom-ai.js";
 import { randomUUID, randomInt } from "node:crypto";
 
@@ -76,37 +78,17 @@ export function includeRevisedIdea(s) {
     contextVersion: s.chatContextVersion,
   });
 }
+const ASK_TURN_LIMIT = 30;
+// Ask before V1 is a conversation: AI turn n (phase ask-reply, question n) is
+// answered by student message n (phase ask-answer). Returns the turn the student
+// answers next, or -1. An answer left without a reply (crash mid-request) is
+// retried in place.
 export function nextAskQuestion(s) {
-  return (s.questions || []).findIndex(
-    (_, i) => !s.answers.some((a) => a.question === i),
+  const last = s.messages.findLast(
+    (m) => m.phase === "ask-reply" || m.phase === "ask-answer",
   );
-}
-function showNextAskQuestion(s) {
-  const question = nextAskQuestion(s);
-  s.messages.push({
-    role: "assistant",
-    content:
-      question < 0
-        ? "Thank you for sharing your responses."
-        : s.questions[question],
-    phase: question < 0 ? "ask-complete" : "ask-question",
-    question,
-    at: now(),
-  });
-  event(s, question < 0 ? "ask_completed" : "ask_question_presented", {
-    question,
-  });
-}
-function enableSequentialAsk(row, s) {
-  if (
-    row.condition !== "ask" ||
-    s.stage !== "intervention" ||
-    s.askInteractionVersion
-  )
-    return;
-  s.askInteractionVersion = "sequential-2026-12-02";
-  event(s, "ask_sequential_enabled");
-  showNextAskQuestion(s);
+  if (!last || last.question >= ASK_TURN_LIMIT) return -1;
+  return last.question;
 }
 export function publicState(row, s, config) {
   const { stage, versions, drafts, answers, entered } = s;
@@ -436,7 +418,6 @@ async function student(req) {
       );
     };
     const b = req.body || {};
-    enableSequentialAsk(row, s);
     if (req.method === "GET") {
       await save();
       return publicState(row, s, row.config);
@@ -506,7 +487,6 @@ async function student(req) {
         s.stage === "intervention" &&
         (row.condition !== "ask" ||
           !Number.isInteger(b.question) ||
-          !s.questions?.[b.question] ||
           b.question !== nextAskQuestion(s))
       )
         fail("Invalid question");
@@ -537,10 +517,20 @@ async function student(req) {
           s.savedDiagnostic,
         );
         s.diagnostic = result.diagnostic;
-        s.questions = result.questions;
         s.attempts.push(...result.attempts);
         delete s.savedDiagnostic;
-        if (row.condition === "tell")
+        if (result.diagnosticFailed) event(s, "diagnostic_failed");
+        if (row.condition === "ask") {
+          s.askInteractionVersion = ASK_INTERACTION_VERSION;
+          s.messages.push({
+            role: "assistant",
+            content: result.content,
+            at: now(),
+            phase: "ask-reply",
+            question: 0,
+            move: result.move,
+          });
+        } else
           s.messages.push({
             role: "assistant",
             content: result.content,
@@ -549,7 +539,6 @@ async function student(req) {
           });
         event(s, "ai_completed");
         advance(s, "intervention");
-        enableSequentialAsk(row, s);
       } catch (e) {
         s.savedDiagnostic = e.diagnostic;
         s.attempts.push(...(e.attempts || []));
@@ -559,25 +548,48 @@ async function student(req) {
       }
     } else if (b.action === "answer") {
       expect("intervention");
+      const question = b.question;
       if (
         row.condition !== "ask" ||
-        !Number.isInteger(b.question) ||
-        !s.questions?.[b.question] ||
-        b.question !== nextAskQuestion(s)
+        !Number.isInteger(question) ||
+        question !== nextAskQuestion(s)
       )
         fail("Invalid question");
       const content = text(b.text);
-      s.answers.push({ question: b.question, text: content, at: now() });
-      delete s.drafts[`answer_${b.question}`];
+      if (s.messages.at(-1)?.phase === "ask-answer") s.messages.pop();
       s.messages.push({
         role: "user",
         content,
         at: now(),
         phase: "ask-answer",
-        question: b.question,
+        question,
       });
-      event(s, "answer_submitted", { question: b.question });
-      showNextAskQuestion(s);
+      event(s, "answer_submitted", { question });
+      event(s, "ai_started");
+      await save();
+      try {
+        const result = await askReply(s.messages, row.config);
+        s.answers.push({ question, text: content, at: s.messages.at(-1).at });
+        delete s.drafts[`answer_${question}`];
+        s.messages.push({
+          role: "assistant",
+          content: result.content,
+          at: now(),
+          phase: "ask-reply",
+          question: question + 1,
+          move: result.move,
+        });
+        s.attempts.push(...result.attempts);
+        event(s, "ai_completed", { question });
+      } catch (e) {
+        // Keep the text as the draft so the student can send it again.
+        s.messages.pop();
+        s.drafts[`answer_${question}`] = content;
+        s.attempts.push(...(e.attempts || []));
+        event(s, "ai_failed", { question });
+        await save();
+        fail("AI unavailable. Retry the same message.", 503);
+      }
     } else if (b.action === "begin-v1") {
       expect("intervention");
       advance(s, "v1");
@@ -603,6 +615,7 @@ async function student(req) {
           content: result.content,
           at: now(),
           phase: "v1-feedback",
+          ...(result.move !== undefined ? { move: result.move } : {}),
         });
         s.attempts.push(...result.attempts);
         event(s, "v1_feedback_completed");
@@ -649,6 +662,7 @@ async function student(req) {
           content: result.content,
           at: now(),
           phase: "chat",
+          ...(result.move !== undefined ? { move: result.move } : {}),
         });
         s.attempts.push(...result.attempts);
         delete s.pending;

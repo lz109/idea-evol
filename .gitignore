@@ -8,3 +8,7 @@ deploy/deploy.env
 deploy/secrets/*
 
 .local-demo.json
+
+# Local dev / test harness
+.local/
+eval-reports/
