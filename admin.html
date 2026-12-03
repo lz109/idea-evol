@@ -8,81 +8,93 @@
     <link rel="stylesheet" href="/admin.css" />
   </head>
   <body>
-    <header class="bar">
-      <div class="brand">
-        <a href="/">Idea Workshop</a>
-        <span>研究管理</span>
-      </div>
-      <button type="button" id="logout" class="ghost" hidden>退出</button>
+    <header class="topbar">
+      <a class="brand" href="/">Idea Workshop</a>
+      <span class="eyebrow">研究管理</span>
+      <button type="button" id="logout" class="link-btn" hidden>
+        退出登录
+      </button>
     </header>
 
     <main id="login-view" class="login">
-      <form id="auth" class="card login-card">
+      <form id="auth" class="login-card">
+        <p class="eyebrow">主持人后台</p>
         <h1>课堂研究管理</h1>
         <p class="muted">
           现场随机分组后，向两组分别发放入口。学生填写姓名后自动建立研究记录。
         </p>
         <label for="secret">管理密钥</label>
         <input id="secret" type="password" required autocomplete="off" />
-        <button>连接后台</button>
+        <button class="primary">连接后台</button>
       </form>
     </main>
 
-    <main id="dashboard" class="dash" hidden>
-      <section class="card">
-        <div class="card-head">
-          <h2>阶段进度</h2>
+    <main id="dashboard" class="layout" hidden>
+      <section class="main-col">
+        <div class="page-head">
+          <div>
+            <h1>阶段进度</h1>
+            <p id="summary" class="muted"></p>
+          </div>
           <div class="head-tools">
             <span id="updated" class="muted small"></span>
-            <button type="button" id="refresh" class="ghost">刷新</button>
+            <button type="button" id="refresh" class="secondary">
+              <span aria-hidden="true">↻</span> 刷新
+            </button>
           </div>
         </div>
-        <p class="muted small">
-          点击姓名展开原始 UTC 时间。时间按本机时区显示。
-        </p>
-        <div id="progress" class="table-wrap"></div>
+        <div id="progress" class="panel table-wrap"></div>
       </section>
 
-      <div class="grid2">
-        <section class="card">
+      <aside class="side-col">
+        <section class="panel">
           <h2>课堂入口</h2>
-          <p class="links">
-            <a href="/tell" target="_blank" rel="noopener">Tell 组：/tell</a>
-            <a href="/ask" target="_blank" rel="noopener">Ask 组：/ask</a>
-          </p>
+          <div class="entry-links">
+            <a href="/tell" target="_blank" rel="noopener" class="entry tell">
+              <span class="entry-name">Tell 组</span><code>/tell</code>
+            </a>
+            <a href="/ask" target="_blank" rel="noopener" class="entry ask">
+              <span class="entry-name">Ask 组</span><code>/ask</code>
+            </a>
+          </div>
           <p class="muted small">
             无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的
             CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。
           </p>
+        </section>
 
-          <h2 class="gap">主持人记录</h2>
-          <form id="note" class="stack">
+        <section class="panel">
+          <h2>主持人记录</h2>
+          <form id="note" class="form">
             <label for="note-session">课次编号</label>
             <input id="note-session" required autocomplete="off" />
             <label for="note-text">口头宣布的阶段或异常说明</label>
             <textarea id="note-text" required rows="3"></textarea>
-            <button>记录服务器时间</button>
+            <button class="primary">记录服务器时间</button>
           </form>
         </section>
 
-        <section class="card">
+        <section class="panel">
           <h2>研究导出</h2>
-          <p class="muted small">
+          <p class="notice small">
             研究包含全文及原始 UTC
             时间，仅供授权研究人员。姓名对应表包含在研究导出中。盲评包与配对密钥分别下载；只把盲评文本交给评审。
           </p>
-          <label class="check">
+          <label class="switch">
             <input type="checkbox" id="practice" />
-            导出演练数据（与正式研究分开）
+            <span class="knob" aria-hidden="true"></span>
+            <span>导出演练数据（与正式研究分开）</span>
           </label>
-          <div class="buttons">
-            <button type="button" id="research">下载研究 JSON</button>
-            <button type="button" id="blind" class="ghost">
+          <div class="stack-buttons">
+            <button type="button" id="research" class="primary">
+              下载研究 JSON
+            </button>
+            <button type="button" id="blind" class="secondary">
               下载盲评文本与配对密钥
             </button>
           </div>
         </section>
-      </div>
+      </aside>
     </main>
     <p id="status" class="toast" role="status" hidden></p>
     <script type="module" src="/admin.js"></script>

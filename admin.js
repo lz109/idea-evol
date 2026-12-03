@@ -1,6 +1,27 @@
 // The admin key lives in sessionStorage (this tab only) so a reload keeps you
 // signed in; it is never put in the URL. Everything rendered is escaped.
 const TOKEN_KEY = "idea-admin-token";
+const TRACK = [
+  "v0",
+  "intervention",
+  "v1",
+  "chat-ready",
+  "chat",
+  "v2",
+  "complete",
+];
+const STAGE_LABEL = {
+  name: "填写姓名",
+  v0: "V0 初稿",
+  intervention: "AI 反馈",
+  v1: "V1 修改",
+  "chat-ready": "准备对话",
+  chat: "AI 对话",
+  v2: "V2 定稿",
+  complete: "已完成",
+  not_started: "未开始",
+  teaching_only: "仅教学",
+};
 const $ = (id) => document.getElementById(id),
   esc = (s) =>
     String(s ?? "").replace(
@@ -109,6 +130,7 @@ function duration(seconds) {
   if (m < 60) return `${m}分${pad(s % 60)}秒`;
   return `${h}小时${pad(m % 60)}分`;
 }
+const stageLabel = (s) => STAGE_LABEL[s] || s;
 // Stage entry times in time order, with the time spent before the next stage.
 function stageTimes(entered) {
   const list = Object.entries(entered || {})
@@ -123,38 +145,74 @@ function stageTimes(entered) {
   }));
 }
 
+function track(p) {
+  const current = TRACK.indexOf(p.stage);
+  return `<ol class="track" aria-label="${esc(stageLabel(p.stage))}">${TRACK.map(
+    (s, i) => {
+      const state =
+        p.stage === "complete" || (current >= 0 && i < current)
+          ? "done"
+          : i === current
+            ? "current"
+            : p.entered?.[s]
+              ? "done"
+              : "";
+      return `<li class="${state}" title="${esc(stageLabel(s))}${p.entered?.[s] ? " · " + esc(localTime(p.entered[s])) : ""}"></li>`;
+    },
+  ).join("")}</ol>`;
+}
+
+function detail(p) {
+  const times = stageTimes(p.entered);
+  const rows = times.length
+    ? times
+        .map(
+          (e) =>
+            `<tr><th scope="row">${esc(stageLabel(e.stage))}</th><td>${esc(localTime(e.at))}</td><td>${e.spent == null ? "" : esc(duration(e.spent))}</td><td><code>${esc(e.stage)}: ${esc(e.at)}</code></td></tr>`,
+        )
+        .join("")
+    : `<tr><td colspan="4" class="muted">–</td></tr>`;
+  const submitted =
+    Object.entries(p.submitted || {})
+      .map(([k, v]) => `<code>${esc(k)}: ${esc(v)}</code>`)
+      .join("<br>") || "–";
+  return `<div class="detail-body"><table class="timeline"><thead><tr><th>阶段</th><th>进入时间</th><th>停留</th><th>UTC 原始值</th></tr></thead><tbody>${rows}</tbody></table><dl class="facts"><div><dt>完整编号</dt><dd><code>${esc(p.code)}</code></dd></div><div><dt>版本提交时间（UTC 原始值）</dt><dd>${submitted}</dd></div><div><dt>总经过秒数</dt><dd><code>${esc(p.elapsedSeconds ?? "未完成")}</code></dd></div></dl></div>`;
+}
+
+function row(p) {
+  const key = `${p.session}|${p.code}`,
+    open = expanded.has(key),
+    since = p.entered?.[p.stage];
+  const mode =
+    p.mode === "mock"
+      ? `<span class="badge practice" title="${esc(p.mode)}">演练</span>`
+      : `<span class="badge live" title="${esc(p.mode)}">正式</span>`;
+  const main = `<tr class="row${open ? " open" : ""}${p.stage === "complete" ? " complete" : ""}"><td class="who"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true"></span><span class="name">${p.name ? esc(p.name) : `<em class="muted">未填写</em>`}</span></button><span class="code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</span></td><td class="mode">${mode}</td><td class="progress">${track(p)}<span class="stage-name">${esc(stageLabel(p.stage))}</span></td><td class="since">${since ? `<span>${esc(localTime(since))}</span>` : `<span class="muted">–</span>`}</td><td class="total">${p.elapsedSeconds == null ? `<span class="muted">进行中</span>` : `<strong>${esc(duration(p.elapsedSeconds))}</strong>`}</td></tr>`;
+  return open
+    ? main + `<tr class="detail"><td colspan="5">${detail(p)}</td></tr>`
+    : main;
+}
+
 function render() {
-  const rows = participants
-    .map((p) => {
-      const key = `${p.session}|${p.code}`,
-        open = expanded.has(key),
-        times = stageTimes(p.entered);
-      const entered = times.length
-        ? `<ul class="times">${times
-            .map(
-              (e) =>
-                `<li><span class="stage">${esc(e.stage)}</span><span>${esc(localTime(e.at))}</span>${e.spent == null ? "" : `<span class="muted">${esc(duration(e.spent))}</span>`}</li>`,
-            )
-            .join("")}</ul>`
-        : `<span class="muted">–</span>`;
-      const raw = open
-        ? `<tr class="detail"><td colspan="7"><dl class="raw"><div><dt>完整编号</dt><dd><code>${esc(p.code)}</code></dd></div><div><dt>阶段进入时间（UTC 原始值）</dt><dd>${
-            Object.entries(p.entered || {})
-              .map(([k, v]) => `<code>${esc(k)}: ${esc(v)}</code>`)
-              .join("<br>") || "–"
-          }</dd></div><div><dt>版本提交时间（UTC 原始值）</dt><dd>${
-            Object.entries(p.submitted || {})
-              .map(([k, v]) => `<code>${esc(k)}: ${esc(v)}</code>`)
-              .join("<br>") || "–"
-          }</dd></div><div><dt>总经过秒数</dt><dd><code>${esc(p.elapsedSeconds ?? "未完成")}</code></dd></div></dl></td></tr>`
-        : "";
-      return `<tr class="row${open ? " open" : ""}"><td class="mono small session">${esc(p.session)}</td><td class="mono small code" title="${esc(p.code)}">${esc(String(p.code).slice(0, 10))}</td><td class="name"><button type="button" class="expand" aria-expanded="${open}" data-key="${esc(key)}"><span class="caret" aria-hidden="true">${open ? "▾" : "▸"}</span>${p.name ? esc(p.name) : `<em class="muted">未填写</em>`}</button></td><td><span class="chip${p.mode === "mock" ? " practice" : ""}">${esc(p.mode)}</span></td><td><span class="chip stage${p.stage === "complete" ? " done" : ""}">${esc(p.stage)}</span></td><td>${entered}</td><td class="num">${p.elapsedSeconds == null ? `<span class="muted">未完成</span>` : esc(duration(p.elapsedSeconds))}</td></tr>${raw}`;
-    })
+  const groups = new Map();
+  for (const p of participants) {
+    if (!groups.has(p.session)) groups.set(p.session, []);
+    groups.get(p.session).push(p);
+  }
+  const body = [...groups]
+    .map(
+      ([session, list]) =>
+        `<tbody><tr class="group"><th colspan="5" scope="colgroup"><span class="group-label">课次</span> <code>${esc(session)}</code><span class="count">${list.length} 人</span></th></tr>${list.map(row).join("")}</tbody>`,
+    )
     .join("");
   $("progress").innerHTML =
-    `<table><thead><tr><th>课次</th><th class="code">编号</th><th>姓名</th><th>模式</th><th>阶段</th><th>阶段进入时间</th><th class="num">总用时</th></tr></thead><tbody>${
-      rows || `<tr><td colspan="7" class="empty">暂无参与者</td></tr>`
-    }</tbody></table>`;
+    `<table class="people"><thead><tr><th>参与者</th><th>模式</th><th>阶段</th><th>进入当前阶段</th><th class="total">总用时</th></tr></thead>${
+      body ||
+      `<tbody><tr><td colspan="5" class="empty">暂无参与者。学生打开 /tell 或 /ask 并填写姓名后会出现在这里。</td></tr></tbody>`
+    }</table>`;
+  $("summary").textContent = participants.length
+    ? `${participants.length} 名参与者 · ${groups.size} 个课次 · 点击一行查看各阶段时间与 UTC 原始值`
+    : "";
 }
 async function refresh() {
   const d = await api();
@@ -174,6 +232,7 @@ function logout(message = "") {
   participants = [];
   expanded.clear();
   $("progress").innerHTML = "";
+  $("summary").textContent = "";
   $("updated").textContent = "";
   $("secret").value = "";
   showDashboard(false);
@@ -201,9 +260,11 @@ $("progress").addEventListener("click", (e) => {
   if (expanded.has(key)) expanded.delete(key);
   else expanded.add(key);
   render();
-  [...$("progress").querySelectorAll("button.expand")]
-    .find((b) => b.dataset.key === key)
-    ?.focus();
+  // Keep keyboard focus on the re-rendered button (e.detail is 0 for Enter/Space).
+  if (e.detail === 0)
+    [...$("progress").querySelectorAll("button.expand")]
+      .find((b) => b.dataset.key === key)
+      ?.focus();
 });
 $("note").onsubmit = (e) => {
   e.preventDefault();
