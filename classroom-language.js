@@ -107,6 +107,11 @@ const chinese = {
     "实验设置已更新，请联系主持人。",
   "Conversation message limit reached": "已达到本次对话的消息数量上限。",
   "Session request limit reached": "已达到本次实验的请求数量上限。",
+  PARTICIPANT: "参与者",
+  "AI unavailable. Retry the same message.":
+    "AI 暂时不可用，请重新发送同一条消息。",
+  "AI unavailable. Your V0 is saved; retry without editing.":
+    "AI 暂时不可用。最初的想法已保存，请直接重试，无需修改。",
 };
 export function translateLabel(text, language) {
   if (language !== "zh") return text;

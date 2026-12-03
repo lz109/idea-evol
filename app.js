@@ -50,8 +50,22 @@ async function record(type, field) {
     });
   } catch {}
 }
+// kind: "busy" (spinner), "error" or "info"; empty text hides the toast.
+function setStatus(text = "", kind = "info") {
+  status.hidden = !text;
+  status.dataset.kind = text ? kind : "";
+  status.setAttribute("aria-live", kind === "error" ? "assertive" : "polite");
+  status.innerHTML = text
+    ? `${kind === "busy" ? '<span class="spinner" aria-hidden="true"></span>' : ""}<span>${esc(text)}</span>`
+    : "";
+}
+const avatar = '<span class="avatar" aria-hidden="true">AI</span>';
+function message(role, label, content) {
+  return `<article class="message ${role === "user" ? "user" : "assistant"}">${role === "user" ? "" : avatar}<div class="bubble">${role === "user" ? `<span class="eyebrow">${label}</span>` : ""}<div class="preserve">${esc(content)}</div></div></article>`;
+}
 function frame(content) {
-  root.innerHTML = `${state?.mock ? '<div class="notice">LOCAL PRACTICE · Simulated AI · Not research data</div>' : ""}<div class="eyebrow">${state ? `PARTICIPANT ${esc(state.code)}` : "IDEA WORKSHOP"}</div>${content}`;
+  document.documentElement.style.removeProperty("--composer-h");
+  root.innerHTML = `${state?.mock ? '<div class="notice">LOCAL PRACTICE · Simulated AI · Not research data</div>' : ""}${state ? `<div class="participant"><span class="eyebrow">PARTICIPANT</span><code class="participant-code">${esc(state.code)}</code></div>` : '<div class="eyebrow">IDEA WORKSHOP</div>'}${content}`;
 }
 function render() {
   if (state && pendingDraft && pendingDraft.stage === state.stage)
@@ -74,7 +88,7 @@ function render() {
       return;
     }
     frame(
-      '<h1>Before we begin.</h1><p>Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.</p><form id="entry"><label for="participant-name">Your name</label><input id="participant-name" name="name" autocomplete="name" maxlength="100" required><p class="hint">Your name is stored for research matching and is not included in the AI conversation.</p><button>Continue to your idea</button></form>',
+      '<h1>Before we begin.</h1><p>Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.</p><form id="entry" class="card"><label for="participant-name">Your name</label><input id="participant-name" name="name" autocomplete="name" maxlength="100" required><p class="hint">Your name is stored for research matching and is not included in the AI conversation.</p><button>Continue to your idea</button></form>',
     );
     document.querySelector("#entry").onsubmit = async (e) => {
       e.preventDefault();
@@ -86,6 +100,7 @@ function render() {
       }
       busy = true;
       document.querySelector("#entry button").disabled = true;
+      setStatus("Saving…", "busy");
       try {
         // Persist before the request, so a lost response cannot create a duplicate.
         token =
@@ -100,10 +115,10 @@ function render() {
         state = await api({ action: "join", entry, name });
         sessionStorage.setItem("workshop-token", token);
         sessionStorage.removeItem("workshop-pending-token");
-        status.textContent = "";
+        setStatus("");
         render();
       } catch (e) {
-        status.textContent = e.message;
+        setStatus(e.message, "error");
       } finally {
         busy = false;
         document
@@ -114,7 +129,7 @@ function render() {
     return;
   }
   const hint =
-    '<p class="hint">Please follow your facilitator’s instructions before continuing.</p>';
+    '<p class="hint callout">Please follow your facilitator’s instructions before continuing.</p>';
   const stage = state.stage;
   if (["v0", "v1", "v2"].includes(stage)) {
     const prompt =
@@ -124,7 +139,7 @@ function render() {
           ? "Describe your idea as it stands now, in your own words. You may keep, change, or ignore anything the AI said."
           : "Describe your idea as it stands now, in your own words.";
     frame(
-      `<h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">View previous AI conversation</button><section id="writing-reference" hidden aria-labelledby="reference-title"><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p><button type="button" class="secondary review-return">Back to my writing</button><div class="conversation">${(state.referenceMessages || []).map((m) => `<article class="message ${m.role}"><span class="eyebrow">${m.role === "user" ? "YOU" : "AI"}</span><div class="preserve">${esc(m.content)}</div></article>`).join("")}</div><button type="button" class="secondary review-return">Back to my writing</button></section>` : ""}<form id="write"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p>${hint}<button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></form>`,
+      `<h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">View previous AI conversation</button><section id="writing-reference" class="card" hidden aria-labelledby="reference-title"><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p><button type="button" class="secondary review-return">Back to my writing</button><div class="conversation">${(state.referenceMessages || []).map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div><button type="button" class="secondary review-return">Back to my writing</button></section>` : ""}<form id="write"><div class="card"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><div class="field-foot"><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p><span class="counter"></span></div></div>${hint}<button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></form>`,
     );
     if (stage !== "v0") {
       const open = document.querySelector("#review-open");
@@ -149,6 +164,7 @@ function render() {
       );
     }
     draft(document.querySelector("#idea"), stage);
+    counter(document.querySelector("#idea"));
     document.querySelector("#write").onsubmit = (e) => {
       e.preventDefault();
       action(stage, { text: document.querySelector("#idea").value });
@@ -157,60 +173,122 @@ function render() {
     if (state.askMode) {
       const question = state.currentQuestion;
       frame(
-        `<h1>Explore your idea.</h1><div class="conversation">${state.messages.map((m) => `<article class="message ${m.role}"><span class="eyebrow">${m.role === "user" ? "YOU" : "AI"}</span><div class="preserve">${esc(m.content)}</div></article>`).join("")}</div>${question >= 0 ? `<form id="answer"><label for="answer-text">Your message</label><textarea id="answer-text" maxlength="12000" required>${esc(state.drafts["answer_" + question] || "")}</textarea><p id="save" class="save">Drafts save automatically.</p><button>Send message</button></form>` : '<p class="hint">Your responses are saved.</p>'}${hint}<button id="next" class="secondary">Begin independent writing</button>`,
+        `<h1>Explore your idea.</h1><div class="conversation" data-live>${state.messages.map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div>${question >= 0 ? `<form id="answer" class="composer"><label for="answer-text">Your message</label><textarea id="answer-text" maxlength="12000" required>${esc(state.drafts["answer_" + question] || "")}</textarea><div class="field-foot"><p id="save" class="save">Drafts save automatically.</p><span class="counter"></span><button>Send message</button></div></form>` : '<p class="hint">Your responses are saved.</p>'}${hint}<button id="next" class="secondary">Begin independent writing</button>`,
       );
       if (question >= 0) {
         const area = document.querySelector("#answer-text");
         draft(area, "intervention", () => question);
+        counter(area);
         document.querySelector("#answer").onsubmit = (e) => {
           e.preventDefault();
-          action("answer", { question, text: area.value });
+          const text = area.value;
+          action("answer", { question, text }, id(), optimistic(area, text));
         };
       }
+      scrollToLatest();
     } else {
       const first = state.messages.find((m) => m.phase === "intervention");
       frame(
-        `<h1>Consider the response.</h1><article class="reply">${esc(first?.content)}</article>${hint}<button id="next" class="secondary">Begin independent writing</button>`,
+        `<h1>Consider the response.</h1><div class="message assistant">${avatar}<div class="bubble"><article class="reply">${esc(first?.content)}</article></div></div>${hint}<button id="next" class="secondary">Begin independent writing</button>`,
       );
     }
     document.querySelector("#next").onclick = () => action("begin-v1");
   } else if (stage === "chat-ready") {
     frame(
-      `<h1>Your version is saved.</h1><p>Your revised idea is saved. The AI will respond to it in the conversation.</p>${hint}<button id="next">Get AI response</button>`,
+      `<h1>Your version is saved.</h1><p>Your revised idea is saved. The AI will respond to it in the conversation.</p><div class="conversation" data-live></div>${hint}<button id="next">Get AI response</button>`,
     );
     document.querySelector("#next").onclick = () => action("begin-chat");
   } else if (stage === "chat") {
     frame(
-      `<h1>Continue the conversation.</h1><p>You can reply to the AI or ask about your revised idea.</p>${state.versions.v1 ? `<section aria-labelledby="saved-revision-title"><h2 id="saved-revision-title">Your revised idea</h2><article class="saved-revision"><div class="preserve">${esc(state.versions.v1.text)}</div><p class="hint">The AI is discussing this saved version as your latest idea.</p></article></section>` : ""}<h2>AI conversation</h2><div class="conversation">${state.messages
+      `<h1>Continue the conversation.</h1><p>You can reply to the AI or ask about your revised idea.</p>${state.versions.v1 ? `<section aria-labelledby="saved-revision-title"><h2 id="saved-revision-title">Your revised idea</h2><article class="saved-revision"><div class="preserve">${esc(state.versions.v1.text)}</div><p class="hint">The AI is discussing this saved version as your latest idea.</p></article></section>` : ""}<h2>AI conversation</h2><div class="conversation" data-live>${state.messages
         .filter((m) => m.phase !== "v1-context")
-        .map(
-          (m) =>
-            `<article class="message ${m.role}"><span class="eyebrow">${m.role === "user" ? (m.phase === "v0" ? "YOU · ORIGINAL IDEA" : "YOU") : "AI"}</span><div class="preserve">${esc(m.content)}</div></article>`,
+        .map((m) =>
+          message(
+            m.role,
+            m.role === "user"
+              ? m.phase === "v0"
+                ? "YOU · ORIGINAL IDEA"
+                : "YOU"
+              : "AI",
+            m.content,
+          ),
         )
         .join(
           "",
-        )}</div><form id="chat"><label for="message">Your message</label><textarea id="message" maxlength="12000" required ${state.pending ? "readonly" : ""}>${esc(state.pending?.text || "")}</textarea><button>${state.pending ? "Retry response" : "Send message"}</button></form>${hint}<button id="next" class="secondary">End conversation and write final version</button>`,
+        )}</div><form id="chat" class="composer"><label for="message">Your message</label><textarea id="message" maxlength="12000" required ${state.pending ? "readonly" : ""}>${esc(state.pending?.text || "")}</textarea><div class="field-foot"><span class="counter"></span><button>${state.pending ? "Retry response" : "Send message"}</button></div></form>${hint}<button id="next" class="secondary">End conversation and write final version</button>`,
     );
+    const area = document.querySelector("#message");
+    counter(area);
     document.querySelector("#chat").onsubmit = (e) => {
       e.preventDefault();
+      const text = area.value;
       action(
         "chat",
-        { text: document.querySelector("#message").value },
+        { text },
         state.pending?.id,
+        // A pending message is already in the conversation; just retry it.
+        state.pending ? {} : optimistic(area, text),
       );
     };
     document.querySelector("#next").onclick = () => action("begin-v2");
-    requestAnimationFrame(() => {
-      if (state.stage === "chat")
-        document
-          .querySelector(".conversation .message:last-child")
-          ?.scrollIntoView({ block: "center" });
-    });
+    scrollToLatest();
   } else
     frame(
       '<div class="complete-mark">✓</div><h1>Your classroom AI activity is complete.</h1><p>Your final version has been submitted.</p><p>Please follow your facilitator’s instructions to continue.</p>',
     );
   record("displayed");
+}
+// Show the participant's message at once; put the text back if the request fails.
+function optimistic(area, text) {
+  return {
+    before() {
+      if (!text.trim()) return;
+      root
+        .querySelector(".conversation[data-live]")
+        ?.insertAdjacentHTML("beforeend", message("user", "YOU", text));
+      area.value = "";
+      area.dispatchEvent(new Event("counter"));
+    },
+    restore() {
+      const current = document.querySelector(`#${area.id}`);
+      if (current && !current.readOnly && !current.value) {
+        current.value = text;
+        current.dispatchEvent(new Event("counter"));
+      }
+    },
+  };
+}
+function showTyping() {
+  root
+    .querySelector(".conversation[data-live]")
+    ?.insertAdjacentHTML(
+      "beforeend",
+      `<div class="message assistant typing">${avatar}<div class="bubble"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>`,
+    );
+  scrollToLatest();
+}
+// Keep the newest message visible above the sticky composer.
+function scrollToLatest() {
+  requestAnimationFrame(() => {
+    const last = root.querySelector(".conversation[data-live] > :last-child");
+    if (!last) return;
+    const composer = root.querySelector(".composer");
+    const reserved = (composer?.offsetHeight || 0) + 16;
+    document.documentElement.style.setProperty("--composer-h", `${reserved}px`);
+    const box = last.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= innerHeight - reserved) return;
+    last.scrollIntoView({
+      block: box.height > innerHeight - reserved ? "start" : "end",
+    });
+  });
+}
+function counter(area) {
+  const output = area.form.querySelector(".counter");
+  const update = () =>
+    (output.textContent = `${area.value.length.toLocaleString("en-US")} / 12,000`);
+  area.addEventListener("input", update);
+  area.addEventListener("counter", update);
+  update();
 }
 function draft(area, stage, question) {
   const edited = new Set();
@@ -247,15 +325,15 @@ function draft(area, stage, question) {
     }, 600);
   });
 }
-async function action(name, data = {}, requestId = id()) {
+async function action(name, data = {}, requestId = id(), ui = {}) {
   if (busy) return;
   busy = true;
   clearTimeout(draftTimer);
   document.querySelectorAll("button").forEach((b) => (b.disabled = true));
-  status.textContent =
-    name === "v0" || name === "chat" || name === "begin-chat"
-      ? "Waiting for the AI response…"
-      : "Saving…";
+  const waitsForAI = ["v0", "chat", "answer", "begin-chat"].includes(name);
+  setStatus(waitsForAI ? "Waiting for the AI response…" : "Saving…", "busy");
+  ui.before?.();
+  if (waitsForAI) showTyping();
   try {
     if (pendingDraft) {
       await api(pendingDraft);
@@ -265,17 +343,21 @@ async function action(name, data = {}, requestId = id()) {
     if (name === "v1" && state.stage === "chat-ready") {
       render();
       document.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      status.textContent = "Waiting for the AI response…";
+      setStatus("Waiting for the AI response…", "busy");
+      showTyping();
       state = await api({ action: "begin-chat", id: id() });
     }
-    status.textContent = "";
+    setStatus("");
     render();
   } catch (e) {
-    status.textContent = e.message;
+    setStatus(e.message, "error");
     try {
       state = await api();
       render();
-    } catch {}
+    } catch {
+      root.querySelector(".typing")?.remove();
+    }
+    ui.restore?.();
   } finally {
     busy = false;
     document.querySelectorAll("button").forEach((b) => (b.disabled = false));
@@ -289,16 +371,18 @@ async function load() {
       token = "";
       sessionStorage.removeItem("workshop-token");
       sessionStorage.removeItem("workshop-pending-token");
-      status.textContent =
-        "A new classroom session is ready. Please enter your name to begin.";
+      setStatus(
+        "A new classroom session is ready. Please enter your name to begin.",
+        "info",
+      );
       render();
       return;
     }
     sessionStorage.setItem("workshop-token", token);
-    status.textContent = "";
+    setStatus("");
     render();
   } catch (e) {
-    status.textContent = e.message;
+    setStatus(e.message, "error");
     render();
   }
 }
