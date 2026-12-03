@@ -21,28 +21,25 @@ export const FAIL_ALWAYS = "[[mock:fail]]";
 const elements = ["users", "need", "solution", "market", "value"];
 
 export const MOCK_REPLIES = {
+  deck: {slides:Array.from({length:10},(_,i)=>({title:`提案第${i+1}页`,bullets:["学生已有想法", "待补充/待验证"]}))},
+  free: "可以，我们可以一起讨论提案。请告诉我你希望先完善的部分，未验证的信息需要标记。",
+  "closing-tell": "请整合已经讨论的内容。你希望如何描述当前商业想法？",
+  "closing-ask": "请整合已经讨论的内容。你希望如何描述当前商业想法？",
   diagnose: {
     elements: Object.fromEntries(elements.map((k) => [k, "vague"])),
     assumptions: ["A need exists.", "People will use the solution."],
     weakest: "market",
   },
-  "first-tell":
-    "You have described an early direction. Of the possibilities you mention, focusing on one group of people would make it easier to develop. One concrete improvement: talk to one potential user about the problem this week.",
-  "first-ask":
-    "You have started from a problem you noticed. If this happened in a completely different place, what might the idea become?",
-  "ask-turn":
-    "You have just added a new angle to the idea. What would change if someone else, not you, were running it?",
-  "revision-tell":
-    "Make the target user in your revised idea more specific, then test the main assumption with one potential user.",
-  "revision-ask":
-    "Your revised idea now centres on one group. Who else might benefit from it in a way you have not expected?",
-  "chat-tell":
-    "This is a simulated response for local testing. Your message has been recorded.",
-  "chat-ask":
-    "This is a simulated response for local testing. What else comes to mind?",
+  "first-tell": "You have described an early solution. How would someone use it to address the difficulty you identified?",
+  "first-ask": "You have described an early idea. What have you observed that led you to see this as a problem?",
+  "ask-turn": "You have added an observation. What might explain the difficulty in that situation?",
+  "revision-tell": "Your revised idea describes a solution. How would its first step work for the person using it?",
+  "revision-ask": "Your revised idea identifies a need. What experience suggests that this is the need people are facing?",
+  "chat-tell": "This is a simulated response. How would the solution work in practice?",
+  "chat-ask": "This is a simulated response. What might be causing the difficulty you described?",
   chat: "This is a simulated response for local testing. Your message has been recorded.",
 };
-const CHINESE_REPLY = "这是用于本地测试的模拟回复。你的消息已记录。";
+const CHINESE_REPLY = "这是本地测试的模拟回复。";
 export function mockSettings(env = process.env) {
   const range = String(env.MOCK_AI_LATENCY_MS || "0")
     .split("-")
@@ -128,8 +125,8 @@ export async function mockCompletion(kind, messages, jsonOutput, config) {
     )
       throw providerError(settings.failStatus);
     const reply =
-      !jsonOutput && /\p{Script=Han}/u.test(source)
-        ? CHINESE_REPLY
+      !jsonOutput && kind !== "chat" && kind !== "free"
+        ? CHINESE_REPLY + (kind.includes("tell") ? "使用者会怎样通过这个方案解决已提出的困难？" : "你观察到了什么，让你认为这是他们遇到的问题？")
         : MOCK_REPLIES[kind];
     return {
       id: `mock-${kind}-${n}`,

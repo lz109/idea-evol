@@ -1,3 +1,5 @@
+> Current local workflow: see [Formulation / Solution](FORMULATION_SOLUTION_LOCAL.md). The protocol v4 notes below describe the previous implementation.
+
 # Local development, tests and agent evaluation
 
 ## 1. Local database (one command)

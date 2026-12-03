@@ -42,7 +42,7 @@ test(
   "mock Tell and Ask replies pass the real validators and record attempts",
   env(quiet, async () => {
     const tell = await firstReply("An app for lost umbrellas", "tell", config);
-    assert.match(tell.content, /One concrete improvement/);
+    assert.match(tell.content, /模拟回复/);
     assert.deepEqual(tell.questions, []);
     assert.equal(tell.diagnostic.weakest, "market");
     assert.equal(tell.attempts.length, 2);
@@ -50,20 +50,20 @@ test(
       tell.attempts.every((a) => a.valid && a.model === "local-fixture"),
     );
     const ask = await firstReply("An app for lost umbrellas", "ask", config);
-    assert.match(ask.content, /completely different place/);
+    assert.match(ask.content, /模拟回复/);
     const history = [{ role: "user", content: "V1 text" }];
-    assert.match((await askReply(history, config)).content, /new angle/);
+    assert.match((await askReply(history, config)).content, /模拟回复/);
     assert.match(
       (await revisionReply(history, "tell", config)).content,
-      /^Make the target user/,
+      /模拟回复/,
     );
     assert.match(
       (await revisionReply(history, "ask", config)).content,
-      /^Your revised idea/,
+      /模拟回复/,
     );
     assert.match(
       (await continueChat(history, config, "ask")).content,
-      /simulated response/,
+      /模拟回复/,
     );
     const zh = [{ role: "user", content: "一个帮助学生找室友的应用" }];
     assert.match((await continueChat(zh, config, "tell")).content, /模拟回复/);

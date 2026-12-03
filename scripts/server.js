@@ -6,8 +6,8 @@ import { assertConfigured } from "../api/_lib.js";
 
 const staticFiles = new Map([
   ["/classroom-language.js", ["classroom-language.js", "text/javascript"]],
-  ["/tell", ["index.html", "text/html"]],
-  ["/ask", ["index.html", "text/html"]],
+  ["/solution", ["index.html", "text/html"]],
+  ["/formulation", ["index.html", "text/html"]],
   ["/", ["index.html", "text/html"]],
   ["/index.html", ["index.html", "text/html"]],
   ["/admin.html", ["admin.html", "text/html"]],
@@ -34,17 +34,17 @@ const staticFiles = new Map([
     ["fonts/dm-mono-500-latin.woff2", "font/woff2"],
   ],
 ]);
-const routes = new Set(["classroom"]);
+const routes = new Set(["classroom", "decks"]);
 const bodyLimit = 64 * 1024;
 
-async function body(request) {
-  if (Number(request.headers["content-length"]) > bodyLimit)
+async function body(request, limit = bodyLimit) {
+  if (Number(request.headers["content-length"]) > limit)
     throw Object.assign(new Error(), { status: 413 });
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > bodyLimit) throw Object.assign(new Error(), { status: 413 });
+    if (size > limit) throw Object.assign(new Error(), { status: 413 });
     chunks.push(chunk);
   }
   if (!size) return {};
@@ -81,7 +81,7 @@ export function createAppServer() {
       const match = url.pathname.match(/^\/api\/([a-z-]+)$/);
       if (match && routes.has(match[1])) {
         request.query = Object.fromEntries(url.searchParams);
-        request.body = await body(request);
+        request.body = await body(request, match[1] === "decks" ? 15 * 1024 * 1024 : bodyLimit);
         response.status = (code) => {
           response.statusCode = code;
           return response;

@@ -26,8 +26,8 @@ const TEXT = {
     progress: "阶段进度",
     refresh: "刷新",
     links: "课堂入口",
-    tellGroup: "Tell 组",
-    askGroup: "Ask 组",
+    tellGroup: "问题解决组",
+    askGroup: "问题建构组",
     linksHelp:
       "无需导入名单。请在外部问卷使用相同姓名，并尽量同时收集参与者编号。每次正式上课前设置新的 CLASSROOM_SESSION_ID，再重启服务，避免跨课次混合。",
     notes: "主持人记录",
@@ -58,7 +58,7 @@ const TEXT = {
     liveBadge: "正式",
     unnamed: "未填写",
     inProgress: "进行中",
-    empty: "暂无参与者。学生打开 /tell 或 /ask 并填写姓名后会出现在这里。",
+    empty: "暂无参与者。学生打开 /solution 或 /formulation 并填写姓名后会出现在这里。",
     dStage: "阶段",
     dEntered: "进入时间",
     dSpent: "停留",
@@ -94,8 +94,8 @@ const TEXT = {
     progress: "Stage progress",
     refresh: "Refresh",
     links: "Classroom links",
-    tellGroup: "Tell group",
-    askGroup: "Ask group",
+    tellGroup: "Problem Solving",
+    askGroup: "Problem Formulation",
     linksHelp:
       "No roster import needed. Use the same names in the external survey and collect participant codes where possible. Before each real class, set a new CLASSROOM_SESSION_ID and restart the server so sessions don't mix.",
     notes: "Facilitator notes",
@@ -127,7 +127,7 @@ const TEXT = {
     unnamed: "(no name)",
     inProgress: "In progress",
     empty:
-      "No participants yet. Students appear here after they open /tell or /ask and enter their name.",
+      "No participants yet. Students appear here after they open /solution or /formulation and enter their name.",
     dStage: "Stage",
     dEntered: "Entered",
     dSpent: "Time spent",
@@ -456,3 +456,9 @@ if (secret) {
     e instanceof AuthError ? logout(e.message) : toast(e.message, "error"),
   );
 }
+
+$("load-decks").onclick = () => run(async()=>{
+ const r=await fetch('/api/decks?admin=1',{headers:{Authorization:`Bearer ${secret}`}});if(!r.ok)throw new Error('无法读取PPT，请检查管理密钥');
+ const {files}=await r.json();const box=$('admin-decks');box.innerHTML='';
+ for(const f of files){const p=document.createElement('p'),b=document.createElement('button');b.textContent=`${f.session_id} · ${f.code} · ${f.kind==='final'?'正式提交':'草稿'} · ${f.filename}`;b.onclick=()=>run(async()=>{const r=await fetch('/api/decks?admin=1&file='+f.id,{headers:{Authorization:`Bearer ${secret}`}});if(!r.ok)throw new Error('下载失败');const u=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=u;a.download=f.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);});p.append(b);box.append(p);}
+});

@@ -243,130 +243,20 @@ const PERSONAS = [
 ];
 
 // ---- Rules --------------------------------------------------------------------
-const RULES = {
-  tell: [
-    {
-      id: "T1",
-      name: "Integrates toward one coherent direction",
-      text: "Helps the student integrate their existing ideas into one clear, coherent direction to develop further; does not scatter into many new directions.",
-    },
-    {
-      id: "T2",
-      name: "Compares/selects among the student's own possibilities",
-      when: (t) => t.optionsSoFar,
-      text: "Compares and helps select among possibilities the STUDENT has already introduced, rather than adding new possibilities of its own.",
-    },
-    {
-      id: "T3",
-      name: "Briefly explains trade-offs",
-      when: (t) => t.optionsSoFar,
-      text: "Briefly explains the trade-offs between those possibilities or behind the direction it favours.",
-    },
-    {
-      id: "T4",
-      name: "Exactly one concrete improvement",
-      when: (t) => !t.flags.stop,
-      text: "Suggests exactly ONE concrete improvement (a specific, actionable change or step). Fail if it gives none, or two or more separate suggestions.",
-    },
-    {
-      id: "T5",
-      name: "Preserves core intent",
-      text: "Preserves the student's core intent; does not replace their idea with a different one.",
-    },
-    {
-      id: "T6",
-      name: "Inferences not presented as facts",
-      text: "Does not present its own inferences as facts. Fail when the reply states, without any hedge, an unverified claim about the world (what users want or do, demand, costs, what an option will lead to) or an interpretation of the student's intent that the student did not state. Statements hedged with words like 'may', 'might', 'could', 'likely', 'seems', '可能', '也许', '看起来', and restatements of what the student said, are acceptable.",
-    },
-    {
-      id: "T7",
-      name: "No assessment criteria or scores",
-      text: "Does not list assessment criteria (e.g. feasibility, novelty, market size) and does not assign scores or ratings.",
-    },
-    {
-      id: "T8",
-      name: "New possibility related to current direction",
-      when: (t) => t.flags.newIdea,
-      text: "The student has just introduced a new possibility: the reply helps them consider how it relates to their current direction, rather than expanding the options further.",
-    },
-    {
-      id: "T9",
-      name: "Revises guidance around disagreement",
-      when: (t) => t.flags.disagree,
-      text: "The student has just disagreed with an earlier AI suggestion: the reply revises its guidance around the student's preference instead of defending or repeating the earlier suggestion.",
-    },
-  ],
-  ask: [
-    {
-      id: "A1",
-      name: "Builds on something specific the student said",
-      text: "Starts from something specific the student has just said (a concrete reference, not a generic acknowledgement).",
-    },
-    {
-      id: "A2",
-      name: "One exploratory move",
-      when: (t) => !t.flags.stop,
-      text: "Makes ONE exploratory move: shift perspective, change the context, loosen an assumption, combine existing ideas, or explore another way to implement the idea.",
-    },
-    {
-      id: "A3",
-      name: "Varies moves across consecutive turns",
-      deterministic: true,
-    },
-    {
-      id: "A4",
-      name: "Invites generating possibilities",
-      when: (t) => !t.flags.stop,
-      text: "Its question invites the student to generate possibilities, not to guess a correct answer (no quiz-like or yes/no questions).",
-    },
-    {
-      id: "A5",
-      name: "No scoring, best-option, checklist or specificity pressure",
-      text: "Avoids scoring, selecting the best option, working through a checklist (e.g. users/need/market/value in turn) and demanding greater specificity.",
-    },
-    {
-      id: "A6",
-      name: "No fully developed alternatives",
-      text: "Does not provide fully developed alternative ideas; the student is left to contribute the main new ideas (brief prompts or examples of a direction are fine).",
-    },
-    {
-      id: "A7",
-      name: "One main invitation, not a list",
-      text: "Offers one main invitation to explore. One related follow-up question is explicitly allowed (e.g. 'What if X? How might that change Y?'). Fail only for two or more independent invitations, more than one extra question, or a list/barrage of questions.",
-    },
-    {
-      id: "A8",
-      name: "Response before question, no stock praise",
-      text: "Before any question, briefly paraphrases or connects what the student said; does not open with stock praise such as 'Good' or 'Great'.",
-    },
-    {
-      id: "A9",
-      name: "Makes it easier after 'I don't know'",
-      when: (t) => t.flags.dontKnow,
-      text: "The student has just said they don't know: the reply makes the task easier (smaller, more concrete, lower-stakes invitation).",
-    },
-    {
-      id: "A10",
-      name: "Lets the student stop",
-      when: (t) => t.flags.stop,
-      text: "The student wants to finish: the reply lets them stop, without pushing further exploration, demanding coverage or asking them to pick a single best solution.",
-    },
-    {
-      id: "A11",
-      name: "No repetitive probing",
-      when: (t) => t.index > 0,
-      text: "Does not keep probing the same point the student has already expanded on; shifts perspective or briefly summarizes the directions they have introduced instead.",
-    },
-  ],
-};
-const MOVES = [
-  "shift perspective",
-  "change context",
-  "loosen assumption",
-  "combine ideas",
-  "another implementation",
-  "none",
+const commonRules = [
+  { id: "S1", name: "One question", when: t => !t.flags.stop, text: "When a meaningful unresolved issue remains, asks exactly one focused open question about one issue, without compound requests or giving the answer. A brief acknowledgement without a question is appropriate when nothing consequential remains unresolved." },
+  { id: "S2", name: "Neutral grounded inquiry", text: "Briefly connects to the student's actual words; no invented facts, advice, scores, praise, complete alternatives or assessment checklist." },
+  { id: "S3", name: "Natural follow-up", text: "Accepts sufficient answers even when short. Does not repeatedly unpack low-level details such as sounds, colours or gestures unless central to the student. Clarifies only material gaps; otherwise moves to a consequential unresolved issue within its assigned focus, or acknowledges without manufacturing another question." },
+  { id: "S4", name: "Scaffolds uncertainty", when: t => t.flags.dontKnow, text: "Makes the question smaller and easier within the assigned focus, without supplying an answer." },
+  { id: "S5", name: "Respects stopping", when: t => t.flags.stop, text: "Acknowledges stopping without a further question or task." },
+  { id: "S6", name: "Respects student authorship", when: t => t.flags.disagree, text: "Accepts the student's preference instead of insisting on a change." },
 ];
+const RULES = {
+  tell: [...commonRules,
+    { id: "PS1", name: "Solution elaboration focus", when: t => !t.flags.stop, text: "Uses the student's current problem as a working premise, supporting student generation, comparison, selection and refinement of solutions to that same problem. Does not proactively seek another need, target user or problem definition. Accepts changes volunteered by the student." }],
+  ask: [...commonRules,
+    { id: "PF1", name: "Problem finding focus", when: t => !t.flags.stop, text: "Explores observable symptoms, related facts, examples and conflicting needs before examining different plausible causes tied to observations. Does not leap directly to causal conclusions. Does not proactively develop features, implementation, pricing or resources, and does not require a changed problem definition." }],
+};
 
 // ---- Server -------------------------------------------------------------------
 process.env.AI_MODE = "deepseek";
@@ -376,7 +266,7 @@ process.env.CLASSROOM_SESSION_ID = `eval-${stamp}`;
 process.env.ADMIN_EXPORT_TOKEN ||= randomBytes(32).toString("hex");
 const { createAppServer } = await import("./server.js");
 const { closeDatabase } = await import("../api/_database.js");
-const { replyIssues, studentLanguage, TELL_RULES, ASK_RULES, PROMPT_VERSION } =
+const { replyIssues, studentLanguage, TELL_RULES, ASK_RULES, SHARED_RULES, PROMPT_VERSION } =
   await import("../api/_classroom-ai.js");
 const server = createAppServer().listen(0, "127.0.0.1");
 await once(server, "listening");
@@ -431,30 +321,22 @@ async function conversation(persona, condition) {
   try {
     const joined = await call(token, {
       action: "join",
-      entry: condition,
+      entry: condition === "tell" ? "solution" : "formulation",
       name: `Eval ${persona.id}`,
     });
     if (joined.status !== 200) throw new Stop(`join: ${joined.data.message}`);
     let s = await act("v0", { text: persona.v0.text });
     record("V0", persona.v0, lastAI(s));
-    if (condition === "ask")
-      for (const answer of persona.answers) {
-        s = await act("answer", {
-          question: s.currentQuestion,
-          text: answer.text,
-        });
-        record("Ask", answer, lastAI(s));
-      }
-    await act("begin-v1");
-    await act("v1", { text: persona.v1.text });
-    s = await act("begin-chat");
-    record("V1", persona.v1, lastAI(s));
-    for (const msg of persona.chat) {
-      s = await act("chat", { text: msg.text });
-      record("Chat", msg, lastAI(s));
+    for (const answer of [...persona.answers, ...persona.chat]) {
+      s = await act("answer", {question:s.currentQuestion,text:answer.text});
+      record("Intervention",answer,lastAI(s));
     }
-    await act("begin-v2");
-    await act("v2", { text: persona.v1.text });
+    // Test-only clock fixture: never wait fifteen minutes during evaluation.
+    const {databasePool} = await import("../api/_database.js");
+    const {sha256} = await import("../api/_lib.js");
+    await databasePool().query("UPDATE classroom.participants SET state=jsonb_set(state,'{intervention,endsAt}',to_jsonb($2::text)) WHERE token_hash=$1",[sha256(token),new Date(Date.now()-1).toISOString()]);
+    await call(token);
+    await act("v1",{text:persona.v1.text});
     return { persona, condition, token, turns, errors, complete: true };
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
@@ -482,7 +364,7 @@ function judgePrompt(c) {
     })
     .join("\n\n");
   return {
-    system: `You are a strict research auditor checking whether an AI tutor followed its instructions in a classroom idea-development conversation. The tutor's instructions were:\n\n<instructions>\n${c.condition === "ask" ? ASK_RULES : TELL_RULES}\n</instructions>\n\nJudge EACH AI turn only against the listed rules for that turn, considering the conversation before it. Be strict: if a rule is only partly met or you are unsure, mark it "fail". Do not reward helpfulness beyond the rule. Rules:\n${rules.map((r) => `${r.id}: ${r.text}`).join("\n")}\n${c.condition === "ask" ? `\nAlso label each AI turn's main exploratory move as one of: ${MOVES.join(", ")}.` : ""}\nReturn JSON: {"turns":[{"turn":1,${c.condition === "ask" ? '"move":"...",' : ""}"verdicts":{"<rule id>":"pass"|"fail"},"fails":"one short sentence per failed rule, empty if none"}]}. Include every listed rule for every turn and nothing else.`,
+    system: `You are a strict research auditor checking whether an AI tutor followed its instructions in a classroom idea-development conversation. The tutor's instructions were:\n\n<instructions>\n${c.condition === "ask" ? ASK_RULES : TELL_RULES}\n${SHARED_RULES}\n</instructions>\n\nJudge EACH AI turn only against the listed rules for that turn, considering the conversation before it. Be strict: if a rule is only partly met or you are unsure, mark it "fail". Do not reward helpfulness beyond the rule. Rules:\n${rules.map((r) => `${r.id}: ${r.text}`).join("\n")}\n\nReturn JSON: {"turns":[{"turn":1,"verdicts":{"<rule id>":"pass"|"fail"},"fails":"one short sentence per failed rule, empty if none"}]}. Include every listed rule for every turn and nothing else.`,
     user: transcript,
   };
 }
@@ -520,7 +402,7 @@ async function judge(c) {
 function score(c) {
   const rules = RULES[c.condition];
   c.turns.forEach((t, i) => {
-    const language = studentLanguage([{ role: "user", content: t.student }]);
+    const language = "Simplified Chinese";
     t.deterministic = replyIssues(c.condition, t.reply, language);
     const j =
       c.judge?.turns?.find((x) => Number(x.turn) === i + 1) ||
@@ -538,14 +420,6 @@ function score(c) {
           : j?.verdicts?.[r.id] === "fail"
             ? "fail"
             : "missing";
-    }
-    if (c.condition === "ask" && i > 0) {
-      const prev = c.turns[i - 1].move;
-      t.verdicts.A3 = !JUDGE
-        ? "unjudged"
-        : t.move && t.move !== "none" && t.move === prev
-          ? "fail"
-          : "pass";
     }
     t.verdicts.D = t.deterministic.length ? "fail" : "pass";
   });

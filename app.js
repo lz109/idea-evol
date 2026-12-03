@@ -1,5 +1,5 @@
 import "./classroom-language.js";
-const entry = location.pathname.match(/^\/(tell|ask)\/?$/)?.[1];
+const entry = location.pathname.match(/^\/(solution|formulation)\/?$/)?.[1];
 const root = document.querySelector("#app"),
   status = document.querySelector("#status"),
   participantSlot = document.querySelector("#participant-slot");
@@ -110,14 +110,37 @@ function syncDock() {
   );
 }
 // Chat window: header, conversation, and a dock (actions + composer) pinned to the bottom.
-function chatLayout({ side, title, conversation, dock }) {
-  return `<div class="chat-layout"><aside class="chat-side">${side}</aside><section class="chat-window"><header class="chat-head"><h2 class="chat-title">${title}</h2></header><div class="conversation" data-live>${conversation}</div><div class="dock">${dock}</div></section></div>`;
+function pptBrief() {
+  return `<section class="ppt-brief" aria-labelledby="ppt-task-title">
+    <h2 id="ppt-task-title">PPT requirements</h2>
+    <p>Aim for about 10 slides. Explain your idea clearly so someone unfamiliar with it can understand the problem, your proposal, and what you plan to do next.</p>
+    <p>You may discuss with the AI, generate a draft, download and edit it, or create your own PPT. Check all content yourself and label assumptions or missing evidence as unverified.</p>
+    <p>Submit a .pptx file up to 10 MB. Your first formal submission is final and cannot be replaced; generating or downloading a draft does not submit it.</p>
+    <h2>Suggested structure</h2>
+    <p>Build a clear story: who faces what problem → what you propose → why it helps → how you will implement and test it. Adapt the outline to your idea.</p>
+    <ol>
+      <li>Concept: title and a one-sentence introduction.</li>
+      <li>Users: who it is for and when they would use it.</li>
+      <li>Problem: the need you address and what you currently know.</li>
+      <li>Proposal: your product or service and its core features.</li>
+      <li>Experience: how someone would use it, step by step.</li>
+      <li>Value: how it helps users and what changes for them.</li>
+      <li>Alternatives: current ways of addressing the need and how yours differs.</li>
+      <li>Implementation: resources, key steps, and constraints.</li>
+      <li>Validation: assumptions to test and how you would test them.</li>
+      <li>Summary: the core idea and your next action.</li>
+    </ol>
+  </section>`;
+}
+function chatLayout({ side, title, conversation, dock, tools = "" }) {
+  return `<div class="chat-layout ${tools ? 'with-proposal' : ''}"><aside class="chat-side">${side}</aside><section class="chat-window"><header class="chat-head"><h2 class="chat-title">${title}</h2></header><div class="conversation" data-live>${conversation}</div><div class="dock">${dock}</div></section>${tools}</div>`;
 }
 function composer(formId, areaId, value, button, extra = "", readonly = false) {
   return `<form id="${formId}" class="composer"><label for="${areaId}" class="sr-only">Your message</label><div class="composer-box"><textarea id="${areaId}" maxlength="12000" required rows="1" placeholder="Your message" ${readonly ? "readonly" : ""}>${esc(value)}</textarea>${button}</div><div class="composer-meta">${extra}<span class="kbd-hint">${isMac ? "⌘ + Enter to send" : "Ctrl + Enter to send"}</span><span class="counter"></span></div></form>`;
 }
 const sendButton = `<button class="send" type="submit">${icon.send}<span class="sr-only">Send message</span></button>`;
 function render() {
+  if (pendingDraft && state && pendingDraft.stage !== state.stage) { clearTimeout(draftTimer); pendingDraft = null; }
   if (state && pendingDraft && pendingDraft.stage === state.stage)
     state.drafts[
       state.stage === "intervention"
@@ -182,7 +205,7 @@ function render() {
     return;
   }
   const stage = state.stage;
-  if (["v0", "v1", "v2"].includes(stage)) {
+  if (["v0", "v1"].includes(stage)) {
     const prompt =
       stage === "v0"
         ? "Tell the AI what you have in mind so far. Words, phrases, and half-sentences are fine. It does not need to make sense to anyone else."
@@ -224,12 +247,13 @@ function render() {
     };
   } else if (stage === "intervention") {
     const next =
-      '<button id="next" class="secondary">Begin independent writing</button>';
+      '<p class="hint">交流结束后将自动进入独立写作。</p>' +
+      (state.canSkipIntervention ? '<button type="button" id="skip-intervention" class="secondary">本地测试：跳过等待，进入 V1</button>' : '');
     if (state.askMode) {
       const question = state.currentQuestion;
       frame(
         chatLayout({
-          side: "<h1>Explore your idea.</h1>",
+          side: `<h1>${state.interventionPhase === "closing" ? "整合你的想法" : "探索你的想法"}</h1><p>${state.interventionPhase === "closing" ? "现在进入共同收束阶段。请整合已有思考，随后独立填写V1。" : "请与AI交流，系统会在结束后自动开放独立写作。"}</p>`,
           title: "AI",
           conversation: state.messages
             .map((m) =>
@@ -240,6 +264,8 @@ function render() {
         }),
         "chat",
       );
+      const skip = document.querySelector("#skip-intervention");
+      if (skip) skip.onclick = () => action("skip-intervention");
       if (question >= 0) {
         const area = document.querySelector("#answer-text");
         draft(area, "intervention", () => question);
@@ -262,12 +288,13 @@ function render() {
         "chat",
       );
     }
-    document.querySelector("#next").onclick = () => action("begin-v1");
+
     scrollToLatest();
   } else if (stage === "chat-ready") {
     frame(
       chatLayout({
         side: `<span class="badge-ok">${icon.check}</span><h1>Your version is saved.</h1><p class="lead">Your revised idea is saved. The AI will respond to it in the conversation.</p>`,
+        tools: '<section class="proposal-tools" id="deck-tools" aria-label="PPT workspace"></section>',
         title: "AI conversation",
         conversation: "",
         dock: `<div class="dock-actions">${hint}<button id="next">Get AI response</button></div>`,
@@ -278,10 +305,11 @@ function render() {
   } else if (stage === "chat") {
     frame(
       chatLayout({
-        side: `<h1>Continue the conversation.</h1><p class="lead">You can reply to the AI or ask about your revised idea.</p>${state.versions.v1 ? `<section class="revision" aria-labelledby="saved-revision-title"><h2 id="saved-revision-title">Your revised idea</h2><div class="preserve">${esc(state.versions.v1.text)}</div><p class="hint">The AI is discussing this saved version as your latest idea.</p></section>` : ""}`,
+        side: `<h1>Continue the conversation.</h1><p class="lead">Your task is to create a business proposal PPT. Use this conversation to develop your idea and organize your slides.</p>${state.versions.v1 ? `<section class="revision" aria-labelledby="saved-revision-title"><h2 id="saved-revision-title">Your revised idea</h2><div class="preserve">${esc(state.versions.v1.text)}</div></section>` : ""}${pptBrief()}`,
+        tools: '<section class="proposal-tools" id="deck-tools" aria-label="PPT workspace"></section>',
         title: "AI conversation",
         conversation: state.messages
-          .filter((m) => m.phase !== "v1-context")
+          .filter((m) => m.phase === "chat")
           .map((m) =>
             message(
               m.role,
@@ -294,7 +322,7 @@ function render() {
             ),
           )
           .join(""),
-        dock: `<div class="dock-actions">${hint}<button id="next" class="secondary">End conversation and write final version</button></div>${composer(
+        dock: `<div class="dock-actions">${hint}<a class="proposal-link" href="#deck-tools">整理与提交 PPT ↓</a></div>${composer(
           "chat",
           "message",
           state.pending?.text || "",
@@ -320,13 +348,18 @@ function render() {
         state.pending ? {} : optimistic(area, text),
       );
     };
-    document.querySelector("#next").onclick = () => action("begin-v2");
+    mountDeckTools();
     scrollToLatest();
+  } else if (stage === "v2") {
+    frame(`<section class="card"><h1>制作并提交商业提案</h1><p>V1已锁定。你可以反复生成草稿，下载编辑后再上传。仅正式提交的第一个PPT作为V2，提交后不能替换。</p><button id="back-chat" class="secondary">返回自由对话</button><div id="deck-tools"></div></section>`);
+    document.querySelector('#back-chat').onclick = () => action('back-chat');
+    mountDeckTools();
   } else
     frame(
       `<section class="card center-card complete"><div class="complete-mark" aria-hidden="true">${icon.check}</div><h1>Your classroom AI activity is complete.</h1><p class="lead">Your final version has been submitted.</p><p class="lead">Please follow your facilitator’s instructions to continue.</p>${chip(true)}</section>`,
       "center",
     );
+  if (stage === "complete") { root.insertAdjacentHTML("beforeend", '<section class="card" id="deck-tools"></section>'); mountDeckTools(true); }
   record("displayed");
 }
 // Show the participant's message at once; put the text back if the request fails.
@@ -432,6 +465,7 @@ function draft(area, stage, question) {
     draftTimer = setTimeout(async () => {
       try {
         const saving = pendingDraft;
+        if (!saving) return;
         await api(saving);
         if (pendingDraft === saving) pendingDraft = null;
         if (document.querySelector("#save")) {
@@ -463,13 +497,6 @@ async function action(name, data = {}, requestId = id(), ui = {}) {
       pendingDraft = null;
     }
     state = await api({ action: name, id: requestId, ...data });
-    if (name === "v1" && state.stage === "chat-ready") {
-      render();
-      document.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      setStatus("Waiting for the AI response…", "busy");
-      showTyping();
-      state = await api({ action: "begin-chat", id: id() });
-    }
     setStatus("");
     render();
   } catch (e) {
@@ -489,6 +516,7 @@ async function action(name, data = {}, requestId = id(), ui = {}) {
 async function load() {
   try {
     state = await api();
+    if (state.stage === "v2") state = await api({action:"back-chat", id:id()});
     if (entry && state.sessionId !== state.activeSessionId) {
       state = null;
       token = "";
@@ -518,3 +546,36 @@ document.addEventListener("workshop-language-change", (e) =>
 );
 if (token) load();
 else render();
+
+async function deckApi(body) {
+ const r=await fetch('/api/decks',{method:body?'POST':'GET',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+ const d=await r.json();if(!r.ok)throw new Error(d.message||d.error||'请求失败');return d;
+}
+async function downloadDeck(file) {
+ const r=await fetch('/api/decks?file='+encodeURIComponent(file.id),{headers:{Authorization:`Bearer ${token}`}});
+ if(!r.ok)throw new Error('下载失败');
+ const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=file.filename||'提案.pptx';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function mountDeckTools(readonly=false) {
+ const box=document.querySelector('#deck-tools');
+ box.innerHTML=`${readonly?'':`<header class="proposal-heading"><h2>PPT 工作区</h2><p>先整理大纲，再制作或修改 PPT，最后上传提交。</p></header><div class="proposal-actions"><button id="generate-outline" class="secondary" type="button">生成文字大纲</button><button id="generate-deck" type="button">生成 PPT</button></div><p class="hint">大纲保存在此处；生成 PPT 将使用当前大纲。讨论更新后，可重新生成大纲。</p><div id="outline-preview" class="outline-preview" aria-live="polite"></div><form id="submit-deck" class="proposal-upload"><label for="ppt-file">提交最终 PPT <span class="hint">.pptx · 最大 10 MB</span></label><input id="ppt-file" type="file" accept=".pptx" required><label class="proposal-confirm"><input id="confirm-deck" type="checkbox" required><span>我已检查文件，确认提交后不能替换。</span></label><button type="submit">提交 PPT</button></form>`}<p id="deck-status" role="status"></p><div id="deck-files"></div>`;
+ const status=box.querySelector('#deck-status');
+ const showOutline=(outline)=>{const preview=box.querySelector('#outline-preview');if(!preview)return;preview.innerHTML=outline ? '<h3>文字大纲</h3>'+outline.slides.map((slide,i)=>`<article><h4>${i+1}. ${esc(slide.title)}</h4><ul>${slide.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul></article>`).join('') : '<p class="hint">生成后，逐页大纲将在这里显示。</p>';};
+ const refresh=async()=>{const d=await deckApi();showOutline(d.outline);const list=box.querySelector('#deck-files');list.innerHTML='';for(const f of d.files){const p=document.createElement('p'),button=document.createElement('button');button.className='secondary';button.textContent=`${f.kind==='final'?'正式提交':'草稿'}：${f.filename}`;button.onclick=()=>downloadDeck(f).catch(e=>status.textContent=e.message);p.append(button);list.append(p);}};
+ const run=async(fn)=>{if(busy)return;busy=true;box.querySelectorAll('button').forEach(b=>b.disabled=true);status.textContent='处理中，请稍候…';try{await fn();status.textContent='已完成';}catch(e){status.textContent=e.message;}finally{busy=false;box.querySelectorAll('button').forEach(b=>b.disabled=false);}};
+ if(!readonly){
+ let generationId=null,submissionId=null;
+ let outlineId=null;
+ box.querySelector('#generate-outline').onclick=()=>run(async()=>{outlineId ||= id();const result=await deckApi({action:'outline',id:outlineId});outlineId=null;showOutline(result.outline);});
+ box.querySelector('#generate-deck').onclick=()=>run(async()=>{generationId ||= id();const f=await deckApi({action:'generate',id:generationId});generationId=null;await refresh();await downloadDeck(f);});
+ box.querySelector('#ppt-file').onchange=()=>{submissionId=null;};
+ box.querySelector('#submit-deck').onsubmit=e=>{e.preventDefault();run(async()=>{const f=box.querySelector('#ppt-file').files[0];if(!f||f.size>10*1024*1024)throw new Error('请选择不超过10MB的.pptx文件');const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=reject;r.readAsDataURL(f);});submissionId ||= id();await deckApi({action:'submit',id:submissionId,filename:f.name,data});state=await api();render();});};
+ }
+ try{await refresh();}catch(e){status.textContent=e.message;}
+}
+// Poll server time without showing a countdown or replacing a draft on each poll.
+setInterval(async()=>{
+ if(!state||state.stage!=='intervention'||busy)return;
+ try {const next=await api();if(next.stage!==state.stage||next.interventionPhase!==state.interventionPhase){state=next;render();}}
+ catch{/* a later poll retries; server still enforces the deadline */}
+},2000);

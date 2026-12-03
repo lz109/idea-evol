@@ -31,7 +31,7 @@ try {
   await client.query(
     `GRANT SELECT, INSERT, UPDATE ON classroom.sessions, classroom.participants TO ${role}`,
   );
-  await client.query(`GRANT SELECT, INSERT ON classroom.notes TO ${role}`);
+  await client.query(`GRANT SELECT, INSERT ON classroom.decks, classroom.notes TO ${role}`);
   await client.query(
     `GRANT USAGE ON ALL SEQUENCES IN SCHEMA classroom TO ${role}`,
   );

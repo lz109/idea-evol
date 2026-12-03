@@ -1,5 +1,23 @@
 // Interface labels only. Participant writing and model responses remain verbatim.
 const chinese = {
+  "Your task is to create a business proposal PPT. Use this conversation to develop your idea and organize your slides.": "接下来，请制作一份商业提案 PPT。你可以在这里与 AI 自由交流，完善想法并整理演示内容。",
+  "PPT requirements": "PPT 要求",
+  "Aim for about 10 slides. Explain your idea clearly so someone unfamiliar with it can understand the problem, your proposal, and what you plan to do next.": "建议制作约 10 页，让不了解你想法的人也能看懂：你关注什么问题、提出什么方案，以及接下来准备如何推进。",
+  "You may discuss with the AI, generate a draft, download and edit it, or create your own PPT. Check all content yourself and label assumptions or missing evidence as unverified.": "你可以与 AI 讨论、生成草稿后下载修改，也可以自行制作 PPT。请自行核对内容，将尚未证实的假设或缺少依据的信息标为“待验证”。",
+  "Submit a .pptx file up to 10 MB. Your first formal submission is final and cannot be replaced; generating or downloading a draft does not submit it.": "提交格式为 .pptx，文件不超过 10 MB。首次正式提交后不能替换；生成或下载草稿不算正式提交。",
+  "Suggested structure": "建议框架与逻辑",
+  "Build a clear story: who faces what problem → what you propose → why it helps → how you will implement and test it. Adapt the outline to your idea.": "按一条清晰的线索展开：谁遇到什么问题 → 你提出什么方案 → 为什么有帮助 → 如何实施与验证。可根据你的想法调整以下框架。",
+  "Concept: title and a one-sentence introduction.": "项目概念：项目名称，用一句话介绍想法。",
+  "Users: who it is for and when they would use it.": "目标用户：为谁设计，在什么情境下使用。",
+  "Problem: the need you address and what you currently know.": "问题与需求：希望解决什么问题，目前有哪些了解或依据。",
+  "Proposal: your product or service and its core features.": "产品或服务：提出的方案及其核心功能。",
+  "Experience: how someone would use it, step by step.": "使用流程：用户如何一步步使用它。",
+  "Value: how it helps users and what changes for them.": "用户价值：能带来什么帮助或改变。",
+  "Alternatives: current ways of addressing the need and how yours differs.": "现有替代方式：用户现在如何应对，你的方案有什么不同。",
+  "Implementation: resources, key steps, and constraints.": "实施计划：需要的资源、关键步骤与限制。",
+  "Validation: assumptions to test and how you would test them.": "验证计划：哪些假设还需验证，准备如何验证。",
+  "Summary: the core idea and your next action.": "总结与下一步：概括核心想法和接下来的行动。",
+
   "Your revised idea is saved. The AI will respond to it in the conversation.":
     "你的修改版想法已保存，AI 将在对话中作出回应。",
   "Get AI response": "获取 AI 回应",
