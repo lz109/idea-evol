@@ -25,32 +25,18 @@ const isMac = /mac|iphone|ipad|ipod/i.test(
   navigator.userAgentData?.platform || navigator.platform || "",
 );
 const svg = (body) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+// Line icons (Lucide geometry).
 const icon = {
-  ai: svg(
-    '<path d="M12 3.6l1.8 4.6 4.6 1.8-4.6 1.8L12 16.4l-1.8-4.6L5.6 10l4.6-1.8z" fill="currentColor"/><path d="M18.4 14.8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" fill="currentColor" opacity=".75"/>',
-  ),
   info: svg(
-    '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 10.8v5.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.15" fill="currentColor"/>',
+    '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   ),
-  send: svg(
-    '<path d="M12 19V5.5M6 11.5l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-  ),
-  check: svg(
-    '<path d="M6.5 12.5l3.6 3.6 7.4-8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-  ),
+  send: svg('<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>'),
+  check: svg('<path d="M20 6 9 17l-5-5"/>'),
   history: svg(
-    '<path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8.2L7 20v-3H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   ),
-  back: svg(
-    '<path d="M14.5 6.5L9 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
-  ),
-  lock: svg(
-    '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>',
-  ),
-  pen: svg(
-    '<path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.7 18.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.5 7.3l3.2 3.2" stroke="currentColor" stroke-width="1.7"/>',
-  ),
+  back: svg('<path d="m15 18-6-6 6-6"/>'),
 };
 let queue = Promise.resolve();
 function api(body) {
@@ -93,11 +79,10 @@ function setStatus(text = "", kind = "info") {
     ? `${kind === "busy" ? '<span class="spinner" aria-hidden="true"></span>' : `<span class="status-icon">${icon.info}</span>`}<span>${esc(text)}</span>`
     : "";
 }
-const avatar = `<span class="avatar">${icon.ai}</span>`;
 // Participant and model text stays verbatim inside .preserve / .reply.
 function message(role, label, content) {
   const user = role === "user";
-  return `<article class="message ${user ? "user" : "assistant"}">${user ? "" : avatar}<div class="bubble"><span class="sender${label === "YOU" || !user ? " sr-only" : ""}">${label}</span><div class="preserve">${esc(content)}</div></div></article>`;
+  return `<article class="message ${user ? "user" : "assistant"}"><div class="bubble"><span class="sender${label === "YOU" || !user ? " sr-only" : ""}">${label}</span><div class="preserve">${esc(content)}</div></div></article>`;
 }
 const hint = `<div class="callout" role="note"><span class="callout-icon">${icon.info}</span><p>Please follow your facilitator’s instructions before continuing.</p></div>`;
 function chip(large = false) {
@@ -126,7 +111,7 @@ function syncDock() {
 }
 // Chat window: header, conversation, and a dock (actions + composer) pinned to the bottom.
 function chatLayout({ side, title, conversation, dock }) {
-  return `<div class="chat-layout"><aside class="chat-side">${side}</aside><section class="chat-window"><header class="chat-head">${avatar}<h2 class="chat-title">${title}</h2></header><div class="conversation" data-live>${conversation}</div><div class="dock">${dock}</div></section></div>`;
+  return `<div class="chat-layout"><aside class="chat-side">${side}</aside><section class="chat-window"><header class="chat-head"><h2 class="chat-title">${title}</h2></header><div class="conversation" data-live>${conversation}</div><div class="dock">${dock}</div></section></div>`;
 }
 function composer(formId, areaId, value, button, extra = "", readonly = false) {
   return `<form id="${formId}" class="composer"><label for="${areaId}" class="sr-only">Your message</label><div class="composer-box"><textarea id="${areaId}" maxlength="12000" required rows="1" placeholder="Your message" ${readonly ? "readonly" : ""}>${esc(value)}</textarea>${button}</div><div class="composer-meta">${extra}<span class="kbd-hint">${isMac ? "⌘ + Enter to send" : "Ctrl + Enter to send"}</span><span class="counter"></span></div></form>`;
@@ -155,7 +140,7 @@ function render() {
       return;
     }
     frame(
-      `<form id="entry" class="card center-card"><div class="eyebrow">IDEA WORKSHOP</div><h1>Before we begin.</h1><p class="lead">Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.</p><label for="participant-name">Your name</label><input id="participant-name" name="name" autocomplete="name" maxlength="100" required><p class="hint with-icon">${icon.lock}<span>Your name is stored for research matching and is not included in the AI conversation.</span></p><button class="block">Continue to your idea</button></form>`,
+      `<form id="entry" class="card center-card"><div class="eyebrow">IDEA WORKSHOP</div><h1>Before we begin.</h1><p class="lead">Please enter your name exactly as you write it on the questionnaire. We use it to match your classroom activity with your questionnaire.</p><label for="participant-name">Your name</label><input id="participant-name" name="name" autocomplete="name" maxlength="100" required><p class="hint">Your name is stored for research matching and is not included in the AI conversation.</p><button class="block">Continue to your idea</button></form>`,
       "center",
     );
     document.querySelector("#entry").onsubmit = async (e) => {
@@ -205,7 +190,7 @@ function render() {
           ? "Describe your idea as it stands now, in your own words. You may keep, change, or ignore anything the AI said."
           : "Describe your idea as it stands now, in your own words.";
     frame(
-      `<section class="card editor"><div class="editor-head"><span class="editor-mark">${icon.pen}</span><div><h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p></div></div>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">${icon.history}<span>View previous AI conversation</span></button><section id="writing-reference" class="reference" hidden aria-labelledby="reference-title"><div class="reference-head"><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p></div><div class="conversation">${(state.referenceMessages || []).map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button></section>` : ""}<form id="write"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><div class="field-foot"><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p><span class="counter"></span></div>${hint}<div class="form-actions"><button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></div></form></section>`,
+      `<section class="editor"><div class="editor-head"><div><h1>${stage === "v0" ? "Start with what you have." : stage === "v1" ? "Your idea, in your own words." : "Your final idea."}</h1><p class="lead">${prompt}</p></div>${stage !== "v0" ? `<button id="review-open" type="button" class="secondary" aria-controls="writing-reference">${icon.history}<span>View previous AI conversation</span></button>` : ""}</div>${stage !== "v0" ? `<section id="writing-reference" class="reference" hidden aria-labelledby="reference-title"><div class="reference-head"><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button><h2 id="reference-title">Previous AI conversation</h2><p class="hint">Read-only reference. Your writing draft is kept while you review.</p></div><div class="conversation">${(state.referenceMessages || []).map((m) => message(m.role, m.role === "user" ? "YOU" : "AI", m.content)).join("")}</div><button type="button" class="secondary review-return">${icon.back}<span>Back to my writing</span></button></section>` : ""}<form id="write"><div class="field"><label for="idea">Your idea</label><textarea id="idea" maxlength="12000" required ${state.versions.v0 && stage === "v0" ? "readonly" : ""}>${esc(stage === "v0" && state.versions.v0 ? state.versions.v0.text : state.drafts[stage] || "")}</textarea><div class="field-foot"><p class="save" id="save">${state.versions.v0 && stage === "v0" ? "Your first submission is saved. Retry to receive the AI response." : "Drafts save automatically. Submitted versions cannot be edited."}</p><span class="counter"></span></div></div><div class="form-actions">${hint}<button>${stage === "v0" ? "Send to AI" : stage === "v1" ? "Submit this version" : "Submit final version"}</button></div></form></section>`,
       "editor",
     );
     if (stage !== "v0") {
@@ -271,7 +256,7 @@ function render() {
         chatLayout({
           side: "<h1>Consider the response.</h1>",
           title: "AI",
-          conversation: `<div class="message assistant">${avatar}<div class="bubble"><article class="reply">${esc(first?.content)}</article></div></div>`,
+          conversation: `<div class="message assistant"><div class="bubble"><article class="reply">${esc(first?.content)}</article></div></div>`,
           dock: `<div class="dock-actions">${hint}${next}</div>`,
         }),
         "chat",
@@ -376,7 +361,7 @@ function showTyping() {
   if (!conversation || conversation.querySelector(".typing")) return;
   conversation.insertAdjacentHTML(
     "beforeend",
-    `<div class="message assistant typing">${avatar}<div class="bubble"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>`,
+    `<div class="message assistant typing"><div class="bubble"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div></div>`,
   );
   scrollToLatest(true);
 }
@@ -443,17 +428,22 @@ function draft(area, stage, question) {
       text: value,
     };
     document.querySelector("#save").textContent = "Saving draft…";
+    document.querySelector("#save").dataset.state = "saving";
     draftTimer = setTimeout(async () => {
       try {
         const saving = pendingDraft;
         await api(saving);
         if (pendingDraft === saving) pendingDraft = null;
-        if (document.querySelector("#save"))
+        if (document.querySelector("#save")) {
           document.querySelector("#save").textContent = "Draft saved.";
+          document.querySelector("#save").dataset.state = "saved";
+        }
       } catch {
-        if (document.querySelector("#save"))
+        if (document.querySelector("#save")) {
           document.querySelector("#save").textContent =
             "Draft not saved. Keep this page open and retry your connection.";
+          document.querySelector("#save").dataset.state = "error";
+        }
       }
     }, 600);
   });
